@@ -11,7 +11,8 @@ only what is specific to Account Tripwire.
 - **Status:** in development, before 1.0.0. If `dev-notes/00-handoff.md` exists, read it for background
 - **Project tracking:** HISP Projects, project 57. Use the `hisp-projects` skill, and read the bundle
   at the start of a session. Its `10-requirements` page is the specification
-- **Design:** `docs/design.md` is an early draft. The specification replaces it where they differ
+- **Design:** `docs/developers/design.md` gives the reasons behind the code. Update it, and the operator pages in `docs/`, with any
+  change in behaviour. The default alarms' numbers are repeated only in `docs/alarms.md`
 
 ## Key files
 

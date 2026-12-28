@@ -12,7 +12,7 @@ namespace Account_Tripwire;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Watches one plugin or feature and reports its events through Alarm_Monitor::handle_event().
+ * Watches one plugin or feature and reports its events, with the acttrip_record_event action or Alarm_Monitor::handle_event().
  *
  * Never report an event from a request that hasn't been verified: another website could otherwise
  * make a user's browser send it, and get them suspended.

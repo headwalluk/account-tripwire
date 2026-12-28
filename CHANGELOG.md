@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-28
+
+### Added
+
+- Documentation for site owners and developers.
+- A description in the "View details" panel on the Plugins screen.
+
 ## [0.5.2] - 2026-12-28
 
 ### Fixed
