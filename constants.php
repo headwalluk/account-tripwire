@@ -94,6 +94,13 @@ const ALARM_SUSPENSION_MIN = MINUTE_IN_SECONDS;
 const ALARM_SUSPENSION_MAX = YEAR_IN_SECONDS;
 
 /**
+ * Start of the ID of an alarm added on the settings page.
+ *
+ * @since 0.5.0
+ */
+const ALARM_ID_PREFIX = 'custom_';
+
+/**
  * Longest period that "wp acttrip scan" reads.
  *
  * @since 0.4.0
@@ -124,6 +131,71 @@ const SHORTCODE_LOGOUT_LINK     = 'acttrip_logout_link';
  */
 const SETTINGS_GROUP     = 'acttrip_settings';
 const SETTINGS_PAGE_SLUG = 'account-tripwire';
+
+/**
+ * Settings page: its tabs, and the query arguments and values that choose what a tab shows.
+ *
+ * @since 0.5.0
+ */
+const TAB_SETTINGS       = 'settings';
+const TAB_ALARMS         = 'alarms';
+const TAB_SUSPENSIONS    = 'suspensions';
+const QUERY_ARG_TAB      = 'tab';
+const QUERY_ARG_VIEW     = 'view';
+const QUERY_ARG_ALARM    = 'alarm';
+const VIEW_EDIT          = 'edit';
+const VIEW_DELETE        = 'delete';
+const VIEW_UNSUSPEND_ALL = 'unsuspend-all';
+
+/**
+ * Admin actions sent to admin-post.php. Each is also the name of its own nonce.
+ *
+ * @since 0.5.0
+ */
+const ACTION_SAVE_ALARM    = 'acttrip_save_alarm';
+const ACTION_DELETE_ALARM  = 'acttrip_delete_alarm';
+const ACTION_UNSUSPEND_ALL = 'acttrip_unsuspend_all';
+const ACTION_CHANGE_USER   = 'acttrip_change_user';
+
+/**
+ * Users screen and user edit screen.
+ *
+ * @since 0.5.0
+ */
+const QUERY_ARG_SUSPENDED   = 'acttrip_suspended';
+const USERS_COLUMN          = 'acttrip_suspended_until';
+const BULK_ACTION_SUSPEND   = 'acttrip_suspend';
+const BULK_ACTION_UNSUSPEND = 'acttrip_unsuspend';
+const PROFILE_FORM_ID       = 'acttrip-user-form';
+const FIELD_CHANGE          = 'acttrip_change';
+const FIELD_HOURS           = 'acttrip_hours';
+const FIELD_REASON          = 'acttrip_reason';
+const FIELD_IS_MISTAKE      = 'acttrip_is_mistake';
+const HISTORY_PROFILE_ROWS  = 10;
+const HISTORY_TAB_ROWS      = 50;
+
+/**
+ * Results shown after a redirect, and the query arguments that carry them.
+ *
+ * @since 0.5.0
+ */
+const QUERY_ARG_NOTICE     = 'acttrip_notice';
+const QUERY_ARG_COUNT      = 'acttrip_count';
+const NOTICE_SUSPENDED     = 'suspended';
+const NOTICE_UNSUSPENDED   = 'unsuspended';
+const NOTICE_NOT_CHANGED   = 'not_changed';
+const NOTICE_INVALID_HOURS = 'invalid_hours';
+const NOTICE_ALARM_SAVED   = 'alarm_saved';
+const NOTICE_ALARM_DELETED = 'alarm_deleted';
+const NOTICE_ALARM_INVALID = 'alarm_invalid';
+const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID );
+
+/**
+ * Number of events in each page of a personal data export.
+ *
+ * @since 0.5.0
+ */
+const EXPORT_PAGE_SIZE = 500;
 
 /**
  * Plugin-wide modes.

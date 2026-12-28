@@ -137,16 +137,32 @@ class Events {
 	}
 
 	/**
-	 * Delete every event of a user who has been deleted.
+	 * Get one page of a user's events, oldest first.
 	 *
-	 * @since 0.3.0
-	 * @param mixed $user_id The deleted user.
+	 * @since 0.5.0
+	 * @param int $user_id User ID.
+	 * @param int $limit   Most to get.
+	 * @param int $offset  Number to skip.
+	 * @return object[] Rows, with id, event_type, occurred_at and ip_address.
 	 */
-	public function delete_for_user( mixed $user_id ): void {
+	public function get_for_user( int $user_id, int $limit, int $offset ): array {
 		global $wpdb;
 
-		if ( is_numeric( $user_id ) && (int) $user_id > 0 ) {
-			$wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) );
-		}
+		return $wpdb->get_results(
+			$wpdb->prepare( 'SELECT id, event_type, occurred_at, ip_address FROM %i WHERE user_id = %d ORDER BY id LIMIT %d OFFSET %d', $this->get_table_name(), $user_id, $limit, $offset )
+		);
+	}
+
+	/**
+	 * Delete every event of a user, such as one who has been deleted.
+	 *
+	 * @since 0.3.0
+	 * @param mixed $user_id User ID.
+	 * @return int Number deleted.
+	 */
+	public function delete_for_user( mixed $user_id ): int {
+		global $wpdb;
+
+		return is_numeric( $user_id ) && (int) $user_id > 0 ? (int) $wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) ) : 0;
 	}
 }

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+### Added
+
+- Settings page tabs: Alarms, to add, edit and delete alarms, and Suspensions, with the latest history and Unsuspend all.
+- Users screen: a Suspended filter, a "Suspended until" column, and bulk actions to suspend and unsuspend.
+- Each user's edit screen: suspend, unsuspend and history.
+- An email to administrators when an alarm suspends a user or a log-only alarm trips, and the `acttrip_alert_recipients` filter.
+- Support for WordPress's personal data export and erase tools, and suggested privacy policy text.
+
+### Changed
+
+- Lengths of time are shown exactly, not rounded.
+
 ## [0.4.0] - 2026-12-28
 
 ### Added

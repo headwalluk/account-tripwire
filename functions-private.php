@@ -106,8 +106,212 @@ function is_cross_site_request(): bool {
  * Get the URL of the plugin's settings page.
  *
  * @since 0.1.0
+ * @param string $tab A TAB_* value.
  * @return string
  */
-function get_settings_url(): string {
-	return admin_url( 'options-general.php?page=' . SETTINGS_PAGE_SLUG );
+function get_settings_url( string $tab = TAB_SETTINGS ): string {
+	$url = admin_url( 'options-general.php?page=' . SETTINGS_PAGE_SLUG );
+
+	return TAB_SETTINGS === $tab ? $url : add_query_arg( QUERY_ARG_TAB, $tab, $url );
+}
+
+/**
+ * Stop unless an administrator sent this form themselves. Call it first in every admin-post handler.
+ *
+ * @since 0.5.0
+ * @param string $action An ACTION_* value.
+ */
+function verify_admin_action( string $action ): void {
+	check_admin_referer( $action );
+
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'account-tripwire' ), '', array( 'response' => 403 ) );
+	}
+}
+
+/**
+ * Get a text value from the submitted form.
+ *
+ * @since 0.5.0
+ * @param string $key Field name.
+ * @return string '' when it is missing or not text.
+ */
+function get_posted_text( string $key ): string {
+	$value = $_POST[ $key ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput -- Callers use verify_admin_action() first; sanitised below.
+
+	return is_string( $value ) ? sanitize_text_field( wp_unslash( $value ) ) : '';
+}
+
+/**
+ * Get a text value from the URL. It only chooses what to show, unless the caller has checked a nonce.
+ *
+ * @since 0.5.0
+ * @param string $key Query argument.
+ * @return string '' when it is missing or not text.
+ */
+function get_query_text( string $key ): string {
+	$value = $_GET[ $key ] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- Changes nothing by itself; sanitised below.
+
+	return is_string( $value ) ? sanitize_text_field( wp_unslash( $value ) ) : '';
+}
+
+/**
+ * Get the label of each unit of time an alarm can use, keyed by its length in seconds, longest first.
+ *
+ * @since 0.5.0
+ * @return array<int,string>
+ */
+function get_duration_unit_labels(): array {
+	return array(
+		DAY_IN_SECONDS    => _x( 'days', 'unit of time in a drop-down', 'account-tripwire' ),
+		HOUR_IN_SECONDS   => _x( 'hours', 'unit of time in a drop-down', 'account-tripwire' ),
+		MINUTE_IN_SECONDS => _x( 'minutes', 'unit of time in a drop-down', 'account-tripwire' ),
+		1                 => _x( 'seconds', 'unit of time in a drop-down', 'account-tripwire' ),
+	);
+}
+
+/**
+ * Split a length of time into a whole number of the longest unit that fits exactly.
+ *
+ * @since 0.5.0
+ * @param int $seconds Length in seconds.
+ * @return array{0: int, 1: int} The number, and the unit's length in seconds.
+ */
+function split_duration( int $seconds ): array {
+	$unit = 1;
+
+	foreach ( array( DAY_IN_SECONDS, HOUR_IN_SECONDS, MINUTE_IN_SECONDS ) as $unit_seconds ) {
+		if ( 0 === $seconds % $unit_seconds ) {
+			$unit = $unit_seconds;
+			break;
+		}
+	}
+
+	return array( intdiv( $seconds, $unit ), $unit );
+}
+
+/**
+ * Turn a submitted number and unit back into seconds.
+ *
+ * @since 0.5.0
+ * @param string $amount Submitted number.
+ * @param string $unit   Submitted unit, as its length in seconds.
+ * @return int 0 when either isn't valid, which no alarm accepts.
+ */
+function join_duration( string $amount, string $unit ): int {
+	$options = array(
+		'options' => array(
+			'min_range' => 1,
+			'max_range' => YEAR_IN_SECONDS,
+		),
+	);
+
+	return array_key_exists( $unit, get_duration_unit_labels() ) ? (int) filter_var( $amount, FILTER_VALIDATE_INT, $options ) * (int) $unit : 0;
+}
+
+/**
+ * Describe a length of time exactly, such as "90 seconds" or "5 days".
+ *
+ * Not human_time_diff(), which rounds: an alarm's limits must be shown as they are.
+ *
+ * @since 0.5.0
+ * @param int $seconds Length in seconds.
+ * @return string
+ */
+function format_duration( int $seconds ): string {
+	list( $amount, $unit ) = split_duration( $seconds );
+
+	if ( DAY_IN_SECONDS === $unit ) {
+		/* translators: %d is a number of days */
+		$text = _n( '%d day', '%d days', $amount, 'account-tripwire' );
+	} elseif ( HOUR_IN_SECONDS === $unit ) {
+		/* translators: %d is a number of hours */
+		$text = _n( '%d hour', '%d hours', $amount, 'account-tripwire' );
+	} elseif ( MINUTE_IN_SECONDS === $unit ) {
+		/* translators: %d is a number of minutes */
+		$text = _n( '%d minute', '%d minutes', $amount, 'account-tripwire' );
+	} else {
+		/* translators: %d is a number of seconds */
+		$text = _n( '%d second', '%d seconds', $amount, 'account-tripwire' );
+	}
+
+	return sprintf( $text, $amount );
+}
+
+/**
+ * Get the label of each alarm mode.
+ *
+ * @since 0.5.0
+ * @return array<string,string>
+ */
+function get_mode_labels(): array {
+	return array(
+		MODE_SUSPEND  => _x( 'Suspend', 'alarm mode', 'account-tripwire' ),
+		MODE_LOG_ONLY => _x( 'Log only', 'alarm mode', 'account-tripwire' ),
+		MODE_OFF      => _x( 'Off', 'alarm mode', 'account-tripwire' ),
+	);
+}
+
+/**
+ * Get the label of an event type, marked when no active integration reports it.
+ *
+ * @since 0.5.0
+ * @param string $event_type  Event type.
+ * @param array  $event_types Known types, from Plugin::get_event_types().
+ * @return string
+ */
+function get_event_type_label( string $event_type, array $event_types ): string {
+	$label = $event_types[ $event_type ]['label'] ?? $event_type;
+
+	if ( ! ( $event_types[ $event_type ]['is_registered'] ?? false ) ) {
+		/* translators: %s is the technical name of an activity */
+		$label = sprintf( __( '%s (not registered)', 'account-tripwire' ), $label );
+	}
+
+	return $label;
+}
+
+/**
+ * Describe where a suspension stands.
+ *
+ * @since 0.5.0
+ * @param Suspension $suspension The suspension.
+ * @return string
+ */
+function get_status_label( Suspension $suspension ): string {
+	if ( $suspension->is_log_only ) {
+		$label = _x( 'Logged only, not suspended', 'suspension status', 'account-tripwire' );
+	} elseif ( $suspension->is_active() ) {
+		$label = _x( 'Suspended', 'suspension status', 'account-tripwire' );
+	} elseif ( $suspension->is_mistake ) {
+		$label = _x( 'Ended early, as a mistake', 'suspension status', 'account-tripwire' );
+	} elseif ( $suspension->ended_at > 0 ) {
+		$label = _x( 'Ended early', 'suspension status', 'account-tripwire' );
+	} else {
+		$label = _x( 'Expired', 'suspension status', 'account-tripwire' );
+	}
+
+	return $label;
+}
+
+/**
+ * Say who made a suspension by hand.
+ *
+ * @since 0.5.0
+ * @param Suspension $suspension The suspension.
+ * @return string '' for an automatic one, whose reason names the alarm.
+ */
+function get_source_label( Suspension $suspension ): string {
+	$creator = get_userdata( $suspension->created_by );
+
+	if ( $suspension->is_automatic() ) {
+		$label = '';
+	} elseif ( $creator instanceof \WP_User ) {
+		/* translators: %s is a username */
+		$label = sprintf( __( 'By %s.', 'account-tripwire' ), $creator->user_login );
+	} else {
+		$label = __( 'By hand.', 'account-tripwire' );
+	}
+
+	return $label;
 }

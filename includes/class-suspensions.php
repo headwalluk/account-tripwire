@@ -199,6 +199,88 @@ class Suspensions {
 	}
 
 	/**
+	 * Get the last suspension a log-only alarm would have made.
+	 *
+	 * @since 0.5.0
+	 * @param int    $user_id  User ID.
+	 * @param string $alarm_id Alarm ID.
+	 * @return ?Suspension
+	 */
+	public function get_last_log_only( int $user_id, string $alarm_id ): ?Suspension {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d AND alarm_id = %s AND is_log_only = 1 ORDER BY id DESC LIMIT 1', $this->get_table_name(), $user_id, $alarm_id )
+		);
+
+		return null === $row ? null : $this->create_from_row( $row );
+	}
+
+	/**
+	 * Count the users who are suspended now.
+	 *
+	 * @since 0.5.0
+	 * @return int
+	 */
+	public function count_active(): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE active_key IS NOT NULL AND is_log_only = 0 AND expires_at > %d', $this->get_table_name(), time() )
+		);
+	}
+
+	/**
+	 * Get the condition that limits a query of the users table to users who are suspended now.
+	 *
+	 * @since 0.5.0
+	 * @return string SQL, starting with AND.
+	 */
+	public function get_suspended_users_sql(): string {
+		global $wpdb;
+
+		return $wpdb->prepare(
+			" AND {$wpdb->users}.ID IN ( SELECT user_id FROM %i WHERE active_key IS NOT NULL AND is_log_only = 0 AND expires_at > %d )",
+			$this->get_table_name(),
+			time()
+		);
+	}
+
+	/**
+	 * End every suspension.
+	 *
+	 * @since 0.5.0
+	 * @param int  $ended_by   User ending them, or 0.
+	 * @param bool $is_mistake Whether they were mistakes.
+	 * @return int Number ended.
+	 */
+	public function unsuspend_all( int $ended_by = 0, bool $is_mistake = false ): int {
+		$ended_count = 0;
+
+		// One at a time, so that each fires acttrip_user_unsuspended.
+		foreach ( $this->get_all_active( PHP_INT_MAX ) as $suspension ) {
+			$ended_count += (int) $this->unsuspend( $suspension->user_id, $ended_by, $is_mistake );
+		}
+
+		return $ended_count;
+	}
+
+	/**
+	 * Delete a user's records, apart from a suspension still in force.
+	 *
+	 * @since 0.5.0
+	 * @param int $user_id User ID.
+	 * @return int Number deleted.
+	 */
+	public function delete_ended( int $user_id ): int {
+		global $wpdb;
+
+		return (int) $wpdb->query(
+			$wpdb->prepare( 'DELETE FROM %i WHERE user_id = %d AND NOT ( active_key <=> %s AND expires_at > %d )', $this->get_table_name(), $user_id, $this->get_active_key( $user_id ), time() )
+		);
+	}
+
+	/**
 	 * Get when a user's last suspension ended. Their event counts start again from there.
 	 *
 	 * @since 0.3.0

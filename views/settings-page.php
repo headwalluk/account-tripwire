@@ -6,6 +6,8 @@
  * @since 0.1.0
  *
  * Variables available in this template:
+ * @var array  $tabs                     Tab labels, keyed by TAB_* value
+ * @var string $current_tab              Tab to show
  * @var string $mode                     Current mode, a MODE_* value
  * @var int    $suspension_page_id       Page shown to suspended users, or 0
  * @var string $alert_addresses          Comma-separated addresses, or ''
@@ -35,6 +37,31 @@ $acttrip_mode_choices = array(
 
 echo '<div class="wrap">';
 printf( '<h1>%s</h1>', esc_html( get_admin_page_title() ) );
+printf( '<nav class="nav-tab-wrapper" aria-label="%s">', esc_attr_x( 'Settings sections', 'accessible label for the tabs', 'account-tripwire' ) );
+
+foreach ( $tabs as $acttrip_tab => $acttrip_tab_label ) {
+	printf(
+		'<a href="%s" class="nav-tab%s"%s>%s</a>',
+		esc_url( get_settings_url( $acttrip_tab ) ),
+		$current_tab === $acttrip_tab ? ' nav-tab-active' : '',
+		$current_tab === $acttrip_tab ? ' aria-current="page"' : '',
+		esc_html( $acttrip_tab_label )
+	);
+}
+
+echo '</nav>';
+
+if ( TAB_ALARMS === $current_tab ) {
+	Plugin::instance()->get_alarms_tab()->render();
+	echo '</div>';
+	return;
+}
+
+if ( TAB_SUSPENSIONS === $current_tab ) {
+	Plugin::instance()->get_suspensions_tab()->render();
+	echo '</div>';
+	return;
+}
 
 echo '<form method="post" action="options.php">';
 settings_fields( SETTINGS_GROUP );
@@ -89,7 +116,14 @@ if ( '' === $acttrip_page_dropdown ) {
 
 printf(
 	'<p class="description">%s</p></td></tr>',
-	esc_html__( 'The page suspended users see instead of the site.', 'account-tripwire' )
+	esc_html(
+		sprintf(
+			/* translators: 1 and 2: shortcodes to copy */
+			__( 'The page suspended users see instead of the site. On it, you can use %1$s and %2$s.', 'account-tripwire' ),
+			'[' . SHORTCODE_SUSPENDED_UNTIL . ']',
+			'[' . SHORTCODE_LOGOUT_LINK . ']'
+		)
+	)
 );
 
 printf(

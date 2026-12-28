@@ -310,13 +310,14 @@ class Settings {
 	}
 
 	/**
-	 * Check a set of alarms, dropping and logging each one that isn't valid.
+	 * Check a set of alarms, dropping each one that isn't valid.
 	 *
 	 * @since 0.3.0
-	 * @param array $alarms Alarm definitions, keyed by alarm ID.
+	 * @param array $alarms     Alarm definitions, keyed by alarm ID.
+	 * @param bool  $should_log Whether to log what is dropped. Not for a form, whose sender is told.
 	 * @return array<string,array{name: string, event_type: string, count: int, window: int, suspension: int, mode: string}>
 	 */
-	public function validate_alarms( array $alarms ): array {
+	public function validate_alarms( array $alarms, bool $should_log = true ): array {
 		$valid_alarms = array();
 
 		foreach ( $alarms as $alarm_id => $definition ) {
@@ -333,7 +334,9 @@ class Settings {
 
 			// An alarm ID follows the same pattern as an event type.
 			if ( in_array( null, $alarm, true ) || ! preg_match( EVENT_TYPE_PATTERN, (string) $alarm_id ) ) {
-				$this->log_error_once( sprintf( 'Alarm %s is not valid and is ignored: %s', (string) $alarm_id, (string) wp_json_encode( $definition ) ) );
+				if ( $should_log ) {
+					$this->log_error_once( sprintf( 'Alarm %s is not valid and is ignored: %s', (string) $alarm_id, (string) wp_json_encode( $definition ) ) );
+				}
 			} else {
 				$alarm['name']             = '' === $alarm['name'] ? (string) $alarm_id : $alarm['name'];
 				$valid_alarms[ $alarm_id ] = $alarm;
@@ -517,6 +520,13 @@ class Settings {
 			return;
 		}
 
+		$requested_tab            = get_query_text( QUERY_ARG_TAB );
+		$tabs                     = array(
+			TAB_SETTINGS    => _x( 'Settings', 'settings page tab', 'account-tripwire' ),
+			TAB_ALARMS      => _x( 'Alarms', 'settings page tab', 'account-tripwire' ),
+			TAB_SUSPENSIONS => _x( 'Suspensions', 'settings page tab: suspended accounts', 'account-tripwire' ),
+		);
+		$current_tab              = array_key_exists( $requested_tab, $tabs ) ? $requested_tab : TAB_SETTINGS;
 		$mode                     = $this->get_string( OPTION_MODE );
 		$suspension_page_id       = $this->get_int( OPTION_SUSPENSION_PAGE_ID );
 		$alert_addresses          = $this->get_string( OPTION_ALERT_ADDRESSES );

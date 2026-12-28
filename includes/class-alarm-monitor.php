@@ -222,7 +222,7 @@ class Alarm_Monitor {
 					__( '%1$s: %2$d within %3$s', 'account-tripwire' ),
 					$trip['alarm']->name,
 					$trip['count'],
-					human_time_diff( 0, $trip['alarm']->window )
+					format_duration( $trip['alarm']->window )
 				),
 				$trips
 			)

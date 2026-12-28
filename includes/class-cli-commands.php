@@ -216,16 +216,7 @@ class CLI_Commands {
 		}
 
 		if ( $is_all ) {
-			$active      = $suspensions->get_all_active( PHP_INT_MAX );
-			$ended_count = 0;
-
-			foreach ( $active as $suspension ) {
-				if ( ! $is_dry_run && $suspensions->unsuspend( $suspension->user_id, 0, $is_mistake ) ) {
-					++$ended_count;
-				}
-			}
-
-			\WP_CLI::success( $is_dry_run ? sprintf( 'Dry run: would end %d suspensions.', count( $active ) ) : sprintf( 'Ended %d suspensions.', $ended_count ) );
+			\WP_CLI::success( $is_dry_run ? sprintf( 'Dry run: would end %d suspensions.', $suspensions->count_active() ) : sprintf( 'Ended %d suspensions.', $suspensions->unsuspend_all( 0, $is_mistake ) ) );
 		} else {
 			$user = $this->get_user( $args[0] );
 
@@ -311,8 +302,8 @@ class CLI_Commands {
 				'name'       => $alarm->name,
 				'event_type' => $alarm->event_type,
 				'count'      => $alarm->count,
-				'window'     => human_time_diff( 0, $alarm->window ),
-				'suspension' => human_time_diff( 0, $alarm->suspension ),
+				'window'     => format_duration( $alarm->window ),
+				'suspension' => format_duration( $alarm->suspension ),
 				'mode'       => $alarm->mode,
 			),
 			array_values( Plugin::instance()->get_alarms() )
@@ -479,7 +470,7 @@ class CLI_Commands {
 				$suspensions = $simulations[ $alarm_id ]->get_suspensions();
 				$rows[]      = array(
 					'id'          => $alarm_id,
-					'limit'       => sprintf( '%d in %s', $alarm->count, human_time_diff( 0, $alarm->window ) ),
+					'limit'       => sprintf( '%d in %s', $alarm->count, format_duration( $alarm->window ) ),
 					'mode'        => $alarm->mode,
 					'users'       => count( $suspensions ),
 					'suspensions' => array_sum( array_map( 'count', $suspensions ) ),

@@ -75,6 +75,54 @@ class Plugin {
 	private ?Alarm_Monitor $alarm_monitor = null;
 
 	/**
+	 * Alerts; created on first use by get_alerts().
+	 *
+	 * @since 0.5.0
+	 * @var ?Alerts
+	 */
+	private ?Alerts $alerts = null;
+
+	/**
+	 * Personal data handler; created on first use by get_personal_data().
+	 *
+	 * @since 0.5.0
+	 * @var ?Personal_Data
+	 */
+	private ?Personal_Data $personal_data = null;
+
+	/**
+	 * Admin notices; created on first use by get_admin_notices().
+	 *
+	 * @since 0.5.0
+	 * @var ?Admin_Notices
+	 */
+	private ?Admin_Notices $admin_notices = null;
+
+	/**
+	 * Alarms tab; created on first use by get_alarms_tab().
+	 *
+	 * @since 0.5.0
+	 * @var ?Alarms_Tab
+	 */
+	private ?Alarms_Tab $alarms_tab = null;
+
+	/**
+	 * Suspensions tab; created on first use by get_suspensions_tab().
+	 *
+	 * @since 0.5.0
+	 * @var ?Suspensions_Tab
+	 */
+	private ?Suspensions_Tab $suspensions_tab = null;
+
+	/**
+	 * Users screen; created on first use by get_users_screen().
+	 *
+	 * @since 0.5.0
+	 * @var ?Users_Screen
+	 */
+	private ?Users_Screen $users_screen = null;
+
+	/**
 	 * Integrations whose plugin or feature is active, keyed by ID; empty until init.
 	 *
 	 * @since 0.3.0
@@ -178,6 +226,90 @@ class Plugin {
 		}
 
 		return $this->alarm_monitor;
+	}
+
+	/**
+	 * Get the alerts, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Alerts
+	 */
+	public function get_alerts(): Alerts {
+		if ( null === $this->alerts ) {
+			$this->alerts = new Alerts();
+		}
+
+		return $this->alerts;
+	}
+
+	/**
+	 * Get the personal data handler, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Personal_Data
+	 */
+	public function get_personal_data(): Personal_Data {
+		if ( null === $this->personal_data ) {
+			$this->personal_data = new Personal_Data();
+		}
+
+		return $this->personal_data;
+	}
+
+	/**
+	 * Get the admin notices, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Admin_Notices
+	 */
+	public function get_admin_notices(): Admin_Notices {
+		if ( null === $this->admin_notices ) {
+			$this->admin_notices = new Admin_Notices();
+		}
+
+		return $this->admin_notices;
+	}
+
+	/**
+	 * Get the Alarms tab, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Alarms_Tab
+	 */
+	public function get_alarms_tab(): Alarms_Tab {
+		if ( null === $this->alarms_tab ) {
+			$this->alarms_tab = new Alarms_Tab();
+		}
+
+		return $this->alarms_tab;
+	}
+
+	/**
+	 * Get the Suspensions tab, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Suspensions_Tab
+	 */
+	public function get_suspensions_tab(): Suspensions_Tab {
+		if ( null === $this->suspensions_tab ) {
+			$this->suspensions_tab = new Suspensions_Tab();
+		}
+
+		return $this->suspensions_tab;
+	}
+
+	/**
+	 * Get the Users screen, creating it on first use.
+	 *
+	 * @since 0.5.0
+	 * @return Users_Screen
+	 */
+	public function get_users_screen(): Users_Screen {
+		if ( null === $this->users_screen ) {
+			$this->users_screen = new Users_Screen();
+		}
+
+		return $this->users_screen;
 	}
 
 	/**
@@ -299,6 +431,18 @@ class Plugin {
 		add_action( 'init', array( $this, 'start_integrations' ), 20 );
 		add_action( 'acttrip_record_event', array( $this->get_alarm_monitor(), 'handle_event' ), 10, 2 );
 
+		// Alerts, for automatic suspensions and log-only alarms.
+		add_action( 'acttrip_user_suspended', array( $this->get_alerts(), 'send_suspension_alert' ) );
+		add_action( 'acttrip_alarm_tripped', array( $this->get_alerts(), 'send_log_only_alert' ), 10, 5 );
+
+		// Personal data tools, which also run outside wp-admin.
+		add_filter( 'wp_privacy_personal_data_exporters', array( $this->get_personal_data(), 'add_exporter' ) );
+		add_filter( 'wp_privacy_personal_data_erasers', array( $this->get_personal_data(), 'add_eraser' ) );
+
+		if ( is_admin() ) {
+			$this->add_admin_hooks();
+		}
+
 		// Old events are deleted daily. Deleted users leave no records behind.
 		add_action( CRON_CLEAN_UP, array( $this->get_alarm_monitor(), 'clean_up' ) );
 		add_action( 'deleted_user', array( $this->get_suspensions(), 'delete_for_user' ) );
@@ -341,6 +485,40 @@ class Plugin {
 		if ( $has_suspensions && $has_events ) {
 			update_option( OPTION_VERSION, ACTTRIP_VERSION, true );
 		}
+	}
+
+	/**
+	 * Attach the hooks of the admin screens.
+	 *
+	 * @since 0.5.0
+	 */
+	private function add_admin_hooks(): void {
+		$users_screen = $this->get_users_screen();
+
+		// Results of our own actions.
+		add_action( 'admin_notices', array( $this->get_admin_notices(), 'render' ) );
+		add_filter( 'removable_query_args', array( $this->get_admin_notices(), 'add_removable_query_args' ) );
+
+		// Settings page tabs.
+		add_action( 'admin_post_' . ACTION_SAVE_ALARM, array( $this->get_alarms_tab(), 'save' ) );
+		add_action( 'admin_post_' . ACTION_DELETE_ALARM, array( $this->get_alarms_tab(), 'delete' ) );
+		add_action( 'admin_post_' . ACTION_UNSUSPEND_ALL, array( $this->get_suspensions_tab(), 'unsuspend_all' ) );
+
+		// Users screen.
+		add_filter( 'manage_users_columns', array( $users_screen, 'add_column' ) );
+		add_filter( 'manage_users_custom_column', array( $users_screen, 'render_column' ), 10, 3 );
+		add_filter( 'views_users', array( $users_screen, 'add_view' ) );
+		add_filter( 'users_list_table_query_args', array( $users_screen, 'filter_list' ) );
+		add_action( 'pre_user_query', array( $users_screen, 'limit_query' ) );
+		add_filter( 'bulk_actions-users', array( $users_screen, 'add_bulk_actions' ) );
+		add_action( 'load-users.php', array( $users_screen, 'handle_bulk_action' ) );
+
+		// Another user's edit screen.
+		add_action( 'edit_user_profile', array( $users_screen, 'render_profile_section' ) );
+		add_action( 'admin_footer-user-edit.php', array( $users_screen, 'render_profile_form' ) );
+		add_action( 'admin_post_' . ACTION_CHANGE_USER, array( $users_screen, 'change_user' ) );
+
+		add_action( 'admin_init', array( $this->get_personal_data(), 'add_policy_content' ) );
 	}
 
 	/**

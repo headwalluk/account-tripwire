@@ -26,6 +26,11 @@ only what is specific to Account Tripwire.
   handler at 10 does the slow work. Never commit any LearnDash code
 - `includes/class-alarm-simulation.php`: the alarm rules in memory, for `wp acttrip scan`. When the rules in
   `class-alarm-monitor.php` change, change it too
+- `includes/class-users-screen.php`: Users screen and user edit screen. Bulk actions run on `load-users.php`,
+  because WordPress drops the nonce before `handle_bulk_actions-users`. The profile fields belong to a separate
+  form through their `form` attribute, so that Enter in a profile field never presses our button
+- `includes/class-alarms-tab.php`, `includes/class-suspensions-tab.php`: settings page tabs
+- `includes/class-alerts.php`: one email per automatic suspension or log-only trip
 - `includes/class-suspensions.php`: the suspensions table; `Suspension` is one row
 - `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice
