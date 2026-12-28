@@ -16,6 +16,9 @@ only what is specific to Account Tripwire.
 ## Key files
 
 - `includes/class-plugin.php`: wires every hook, owns the shared instances
+- `includes/class-request-guard.php`: refuses suspended users' requests. High impact
+- `includes/class-suspensions.php`: the suspensions table; `Suspension` is one row
+- `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice
 - `includes/class-cli-commands.php`: `wp acttrip`
 - `includes/class-github-updater.php`: copied from Quick 2FA. Never edit it here
@@ -24,7 +27,11 @@ only what is specific to Account Tripwire.
 
 - Options `acttrip_*`: settings, plus `acttrip_version`. Activation never overwrites a stored option, so a
   site can set `acttrip_mode` before activating the plugin
-- User meta uses the `_acttrip_` prefix
+- Table `acttrip_suspensions`: every suspension. The unique `active_key` column marks a user's current one,
+  which is what makes creating it atomic. It is never cached, and never copied to user meta: with a
+  persistent object cache, parallel requests could keep a stale copy
+- `Plugin::check_version()` runs `dbDelta` whenever the stored version differs, so bump the version with any
+  schema change
 
 ## High-impact code
 

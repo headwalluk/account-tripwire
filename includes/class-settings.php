@@ -287,16 +287,6 @@ class Settings {
 	}
 
 	/**
-	 * Log a settings problem; always written, whatever WP_DEBUG says.
-	 *
-	 * @since 0.1.0
-	 * @param string $message Message to log.
-	 */
-	private function log_error( string $message ): void {
-		error_log( __NAMESPACE__ . ' Settings [error]: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Invalid stored settings log unconditionally.
-	}
-
-	/**
 	 * Log a settings problem unless the same message was already logged this request.
 	 *
 	 * @since 0.1.0
@@ -305,7 +295,7 @@ class Settings {
 	private function log_error_once( string $message ): void {
 		if ( ! array_key_exists( $message, $this->logged_errors ) ) {
 			$this->logged_errors[ $message ] = true;
-			$this->log_error( $message );
+			log_error( $message );
 		}
 	}
 

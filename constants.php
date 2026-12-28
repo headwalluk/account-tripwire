@@ -31,14 +31,43 @@ const OPTION_DELETE_DATA_ON_UNINSTALL = 'acttrip_delete_data_on_uninstall';
 const OPTION_VERSION                  = 'acttrip_version';
 
 /**
- * Prefixes shared by every option and user meta key the plugin stores.
+ * Prefix shared by every option the plugin stores.
  *
- * The uninstaller deletes by prefix, so a new key is covered as long as it uses one.
+ * The uninstaller deletes by prefix, so a new option is covered as long as it uses it.
  *
  * @since 0.1.0
  */
 const OPTION_PREFIX = 'acttrip_';
-const META_PREFIX   = '_acttrip_';
+
+/**
+ * Database tables, without the site's table prefix. The uninstaller drops every one listed in TABLES.
+ *
+ * @since 0.2.0
+ */
+const TABLE_SUSPENSIONS = 'acttrip_suspensions';
+const TABLES            = array( TABLE_SUSPENSIONS );
+
+/**
+ * Suspensions: results of Suspensions::suspend(), limits, and the error code sent to scripts.
+ *
+ * @since 0.2.0
+ */
+const SUSPEND_RESULT_CREATED       = 'created';
+const SUSPEND_RESULT_EXTENDED      = 'extended';
+const SUSPEND_RESULT_UNCHANGED     = 'unchanged';
+const SUSPEND_RESULT_FAILED        = 'failed';
+const SUSPENSION_REASON_MAX_LENGTH = 255;
+const SUSPENSION_HOURS_MIN         = 1;
+const SUSPENSION_HOURS_MAX         = 8760; // A year.
+const ERROR_CODE_SUSPENDED         = 'acttrip_suspended';
+
+/**
+ * Shortcodes for the suspension page.
+ *
+ * @since 0.2.0
+ */
+const SHORTCODE_SUSPENDED_UNTIL = 'acttrip_suspended_until';
+const SHORTCODE_LOGOUT_LINK     = 'acttrip_logout_link';
 
 /**
  * Settings page: the register_setting() group and the admin page slug.
@@ -83,3 +112,4 @@ const DEFAULT_SUSPENSION_PAGE_ID       = 0;
 const DEFAULT_ALERT_ADDRESSES          = '';
 const DEFAULT_EVENT_RETENTION_DAYS     = 30;
 const DEFAULT_DELETE_DATA_ON_UNINSTALL = false;
+const DEFAULT_SUSPENSION_HOURS         = 24;

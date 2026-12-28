@@ -46,6 +46,16 @@ function add_missing_settings(): void {
 }
 
 /**
+ * Log a genuine failure; always written, whatever WP_DEBUG says.
+ *
+ * @since 0.2.0
+ * @param string $message Message to log.
+ */
+function log_error( string $message ): void {
+	error_log( __NAMESPACE__ . ' [error]: ' . $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Failures log unconditionally.
+}
+
+/**
  * Get the URL of the plugin's settings page.
  *
  * @since 0.1.0

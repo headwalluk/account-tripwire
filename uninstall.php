@@ -24,27 +24,20 @@ $acttrip_should_delete_data = (bool) filter_var(
 if ( $acttrip_should_delete_data ) {
 	global $wpdb;
 
-	// Keys are found by prefix so data from older versions goes too; each is then
+	// Options are found by prefix so data from older versions goes too; each is then
 	// deleted through the WordPress API so object caches are cleared with it.
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off prefix lookup at uninstall; there is no API for it.
-	$acttrip_meta_keys = $wpdb->get_col(
-		$wpdb->prepare(
-			"SELECT DISTINCT meta_key FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
-			$wpdb->esc_like( META_PREFIX ) . '%'
-		)
-	);
-
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off work at uninstall; there is no API for it.
 	$acttrip_option_names = $wpdb->get_col(
 		$wpdb->prepare(
 			"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
 			$wpdb->esc_like( OPTION_PREFIX ) . '%'
 		)
 	);
-	// phpcs:enable
 
-	foreach ( $acttrip_meta_keys as $acttrip_meta_key ) {
-		delete_metadata( 'user', 0, $acttrip_meta_key, '', true );
+	foreach ( TABLES as $acttrip_table ) {
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $acttrip_table ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- The operator asked for the plugin's data to be deleted.
 	}
+	// phpcs:enable
 
 	foreach ( $acttrip_option_names as $acttrip_option_name ) {
 		delete_option( $acttrip_option_name );

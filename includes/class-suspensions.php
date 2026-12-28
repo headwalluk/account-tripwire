@@ -1,0 +1,316 @@
+<?php
+/**
+ * Suspensions Class
+ *
+ * @package Account_Tripwire
+ * @since 0.2.0
+ */
+
+namespace Account_Tripwire;
+
+// Exit if accessed directly.
+defined( 'ABSPATH' ) || die();
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table. Never cached: parallel requests must see a new suspension at once.
+
+/**
+ * Creates, finds and ends suspensions in the plugin's own table.
+ *
+ * The unique active_key column holds a user's current suspension and is NULL on every other row,
+ * so the database itself refuses a second one, however many requests try at the same moment.
+ *
+ * @since 0.2.0
+ */
+class Suspensions {
+
+	/**
+	 * Get the table's full name.
+	 *
+	 * @since 0.2.0
+	 * @return string
+	 */
+	private function get_table_name(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . TABLE_SUSPENSIONS;
+	}
+
+	/**
+	 * Create or upgrade the table.
+	 *
+	 * @since 0.2.0
+	 * @return bool Whether the table exists afterwards.
+	 */
+	public function install_table(): bool {
+		global $wpdb;
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$table_name      = $this->get_table_name();
+		$charset_collate = $wpdb->get_charset_collate();
+
+		dbDelta(
+			"CREATE TABLE {$table_name} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			active_key varchar(32) DEFAULT NULL,
+			started_at bigint(20) unsigned NOT NULL,
+			expires_at bigint(20) unsigned NOT NULL,
+			ended_at bigint(20) unsigned NOT NULL DEFAULT 0,
+			reason varchar(255) NOT NULL DEFAULT '',
+			alarm_id varchar(64) NOT NULL DEFAULT '',
+			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			ended_by bigint(20) unsigned NOT NULL DEFAULT 0,
+			is_mistake tinyint(1) unsigned NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id),
+			UNIQUE KEY active_key (active_key),
+			KEY user_started (user_id,started_at),
+			KEY started_at (started_at)
+			) {$charset_collate};"
+		);
+
+		$is_installed = $table_name === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) ) );
+
+		if ( ! $is_installed ) {
+			log_error( sprintf( 'The table %s could not be created: %s', $table_name, $wpdb->last_error ) );
+		}
+
+		return $is_installed;
+	}
+
+	/**
+	 * Get a user's current suspension.
+	 *
+	 * @since 0.2.0
+	 * @param int $user_id User to look up.
+	 * @return ?Suspension Null when the user isn't suspended.
+	 */
+	public function get_active( int $user_id ): ?Suspension {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE active_key = %s AND expires_at > %d',
+				$this->get_table_name(),
+				$this->get_active_key( $user_id ),
+				time()
+			)
+		);
+
+		if ( null === $row && '' !== $wpdb->last_error ) {
+			log_error( sprintf( 'Could not check whether user %d is suspended: %s', $user_id, $wpdb->last_error ) );
+		}
+
+		return null === $row ? null : $this->create_from_row( $row );
+	}
+
+	/**
+	 * Suspend a user, or lengthen the suspension they already have. Never shortens one.
+	 *
+	 * @since 0.2.0
+	 * @param int    $user_id    User to suspend.
+	 * @param int    $seconds    Length from now.
+	 * @param string $reason     Why, for administrators.
+	 * @param string $alarm_id   Alarm that tripped, or '' when made by hand.
+	 * @param int    $created_by User making it by hand, or 0.
+	 * @return string One of the SUSPEND_RESULT_* values.
+	 */
+	public function suspend( int $user_id, int $seconds, string $reason, string $alarm_id = '', int $created_by = 0 ): string {
+		global $wpdb;
+
+		$table_name = $this->get_table_name();
+		$active_key = $this->get_active_key( $user_id );
+		$now        = time();
+		$expires_at = $now + max( 1, $seconds );
+		$result     = SUSPEND_RESULT_FAILED;
+
+		// An expired suspension keeps its key until the next one needs it.
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET active_key = NULL WHERE active_key = %s AND expires_at <= %d', $table_name, $active_key, $now ) );
+
+		// IGNORE: of several parallel requests, one inserts and the rest affect no rows.
+		$inserted_count = $wpdb->query(
+			$wpdb->prepare(
+				'INSERT IGNORE INTO %i (user_id, active_key, started_at, expires_at, reason, alarm_id, created_by) VALUES (%d, %s, %d, %d, %s, %s, %d)',
+				$table_name,
+				$user_id,
+				$active_key,
+				$now,
+				$expires_at,
+				mb_substr( $reason, 0, SUSPENSION_REASON_MAX_LENGTH ),
+				$alarm_id,
+				$created_by
+			)
+		);
+
+		if ( 1 === $inserted_count ) {
+			$result = SUSPEND_RESULT_CREATED;
+
+			/**
+			 * Fires when a user is suspended. A lengthened suspension doesn't fire it again.
+			 *
+			 * @since 0.2.0
+			 * @param int    $user_id    The suspended user.
+			 * @param int    $expires_at When the suspension ends, as a Unix timestamp.
+			 * @param string $reason     Why, for administrators.
+			 */
+			do_action( 'acttrip_user_suspended', $user_id, $expires_at, $reason );
+		} else {
+			$insert_error  = $wpdb->last_error;
+			$updated_count = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET expires_at = %d WHERE active_key = %s AND expires_at < %d', $table_name, $expires_at, $active_key, $expires_at ) );
+
+			if ( 1 === $updated_count ) {
+				$result = SUSPEND_RESULT_EXTENDED;
+			} elseif ( $this->get_active( $user_id ) instanceof Suspension ) {
+				$result = SUSPEND_RESULT_UNCHANGED;
+			} else {
+				log_error( sprintf( 'User %d could not be suspended: %s', $user_id, $insert_error ) );
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * End a user's suspension early.
+	 *
+	 * @since 0.2.0
+	 * @param int  $user_id    Suspended user.
+	 * @param int  $ended_by   User ending it, or 0 for WP-CLI.
+	 * @param bool $is_mistake Whether the user should never have been suspended.
+	 * @return bool False when the user wasn't suspended.
+	 */
+	public function unsuspend( int $user_id, int $ended_by = 0, bool $is_mistake = false ): bool {
+		global $wpdb;
+
+		$now           = time();
+		$updated_count = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET active_key = NULL, ended_at = %d, ended_by = %d, is_mistake = %d WHERE active_key = %s AND expires_at > %d',
+				$this->get_table_name(),
+				$now,
+				$ended_by,
+				(int) $is_mistake,
+				$this->get_active_key( $user_id ),
+				$now
+			)
+		);
+
+		if ( false === $updated_count ) {
+			log_error( sprintf( 'User %d could not be unsuspended: %s', $user_id, $wpdb->last_error ) );
+		}
+
+		$is_ended = 1 === $updated_count;
+
+		if ( $is_ended ) {
+			/**
+			 * Fires when a suspension is ended early. One that expires doesn't fire it.
+			 *
+			 * @since 0.2.0
+			 * @param int $user_id The user who was suspended.
+			 */
+			do_action( 'acttrip_user_unsuspended', $user_id );
+		}
+
+		return $is_ended;
+	}
+
+	/**
+	 * Get current suspensions, soonest to end first.
+	 *
+	 * @since 0.2.0
+	 * @param int $limit Most rows to return.
+	 * @return Suspension[]
+	 */
+	public function get_all_active( int $limit ): array {
+		global $wpdb;
+
+		return $this->create_from_rows(
+			$wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE active_key IS NOT NULL AND expires_at > %d ORDER BY expires_at, id LIMIT %d',
+					$this->get_table_name(),
+					time(),
+					$limit
+				)
+			)
+		);
+	}
+
+	/**
+	 * Get past and current suspensions, newest first.
+	 *
+	 * @since 0.2.0
+	 * @param int $user_id User to look up, or 0 for everyone.
+	 * @param int $limit   Most rows to return.
+	 * @return Suspension[]
+	 */
+	public function get_history( int $user_id, int $limit ): array {
+		global $wpdb;
+
+		if ( $user_id > 0 ) {
+			$query = $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY started_at DESC, id DESC LIMIT %d', $this->get_table_name(), $user_id, $limit );
+		} else {
+			$query = $wpdb->prepare( 'SELECT * FROM %i ORDER BY started_at DESC, id DESC LIMIT %d', $this->get_table_name(), $limit );
+		}
+
+		return $this->create_from_rows( $wpdb->get_results( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared in both branches above.
+	}
+
+	/**
+	 * Delete every suspension of a user who has been deleted.
+	 *
+	 * @since 0.2.0
+	 * @param mixed $user_id The deleted user.
+	 */
+	public function delete_for_user( mixed $user_id ): void {
+		global $wpdb;
+
+		if ( is_numeric( $user_id ) && (int) $user_id > 0 ) {
+			$wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) );
+		}
+	}
+
+	/**
+	 * Get the active_key value of a user's current suspension.
+	 *
+	 * @since 0.2.0
+	 * @param int $user_id User ID.
+	 * @return string
+	 */
+	private function get_active_key( int $user_id ): string {
+		return 'user:' . $user_id;
+	}
+
+	/**
+	 * Build a list of suspensions from database rows.
+	 *
+	 * @since 0.2.0
+	 * @param mixed $rows Rows from $wpdb->get_results().
+	 * @return Suspension[]
+	 */
+	private function create_from_rows( mixed $rows ): array {
+		return array_map( array( $this, 'create_from_row' ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Build a suspension from a database row.
+	 *
+	 * @since 0.2.0
+	 * @param object $row Database row.
+	 * @return Suspension
+	 */
+	private function create_from_row( object $row ): Suspension {
+		return new Suspension(
+			(int) $row->id,
+			(int) $row->user_id,
+			(int) $row->started_at,
+			(int) $row->expires_at,
+			(int) $row->ended_at,
+			(string) $row->reason,
+			(string) $row->alarm_id,
+			(int) $row->created_by,
+			(int) $row->ended_by,
+			(bool) (int) $row->is_mistake
+		);
+	}
+}
