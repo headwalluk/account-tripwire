@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+### Added
+
+- AI agents can ask about suspensions, the worst offenders and a user's activity, through four read-only abilities in the WordPress Abilities API. Off by default: switch it on in the settings.
+
+### Changed
+
+- `wp acttrip history` shows the status "ended as mistake", not "ended as a mistake".
+
 ## [0.6.0] - 2026-12-28
 
 ### Added

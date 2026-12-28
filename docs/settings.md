@@ -57,6 +57,10 @@ Suspending someone by hand never sends an alert. The suspended user is never ema
 
 How many days to keep the record of what users did, from 1 to 365. The default is 30. If an alarm looks further back than this, events are kept for as long as that alarm needs. See [Privacy](how-it-works.md#privacy).
 
+## AI agents
+
+Lets an AI agent ask about suspensions and activity. It is read-only, and off by default. Answers include usernames and IP addresses. See [AI agents](ai-agents.md) before you switch it on.
+
 ## Uninstalling
 
 Tick this if you want everything deleted (settings, alarms, events and the suspension history) when you delete the plugin. Otherwise it is kept, in case you install the plugin again.

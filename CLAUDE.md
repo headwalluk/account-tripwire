@@ -37,6 +37,7 @@ only what is specific to Account Tripwire.
 - `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice
 - `includes/class-cli-commands.php`: `wp acttrip`
+- `includes/class-abilities.php`: read-only abilities for AI agents, off by default. Names and fields are public contracts
 - `includes/class-github-updater.php`: copied from Quick 2FA. Never edit it here
 
 ## Data storage

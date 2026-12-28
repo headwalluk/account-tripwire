@@ -235,6 +235,11 @@ class Settings {
 					'validate' => fn( mixed $value ): ?bool => $this->validate_boolean( $value ),
 					'sanitize' => 'sanitize_checkbox',
 				),
+				OPTION_ABILITIES_ENABLED        => array(
+					'type'     => 'boolean',
+					'validate' => fn( mixed $value ): ?bool => $this->validate_boolean( $value ),
+					'sanitize' => 'sanitize_checkbox',
+				),
 			);
 		}
 
@@ -532,6 +537,7 @@ class Settings {
 		$alert_addresses          = $this->get_string( OPTION_ALERT_ADDRESSES );
 		$event_retention_days     = $this->get_int( OPTION_EVENT_RETENTION_DAYS );
 		$delete_data_on_uninstall = $this->get_bool( OPTION_DELETE_DATA_ON_UNINSTALL );
+		$abilities_enabled        = $this->get_bool( OPTION_ABILITIES_ENABLED );
 
 		require ACTTRIP_PATH . 'views/settings-page.php';
 	}

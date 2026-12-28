@@ -482,6 +482,112 @@ class Suspensions {
 	}
 
 	/**
+	 * Count the suspensions that match some filters.
+	 *
+	 * @since 0.7.0
+	 * @param array{status: string, user_id?: int, after?: int} $filters An ABILITY_STATUS_* value, a user and a start time.
+	 * @return ?int Null when the database refused.
+	 */
+	public function count_matching( array $filters ): ?int {
+		global $wpdb;
+
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->get_table_name() ) . $this->get_filter_sql( $filters ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Both parts are prepared.
+
+		return null === $count ? null : (int) $count;
+	}
+
+	/**
+	 * Get the suspensions that match some filters, newest first.
+	 *
+	 * @since 0.7.0
+	 * @param array{status: string, user_id?: int, after?: int} $filters As for count_matching().
+	 * @param int                                               $limit   Most rows to return.
+	 * @param int                                               $offset  Number to skip.
+	 * @return ?Suspension[] Null when the database refused.
+	 */
+	public function get_matching( array $filters, int $limit, int $offset ): ?array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT * FROM %i', $this->get_table_name() ) . $this->get_filter_sql( $filters ) . $wpdb->prepare( ' ORDER BY started_at DESC, id DESC LIMIT %d OFFSET %d', $limit, $offset ) // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Every part is prepared.
+		);
+
+		return '' === $wpdb->last_error ? $this->create_from_rows( $rows ) : null;
+	}
+
+	/**
+	 * Build the WHERE clause for some filters.
+	 *
+	 * @since 0.7.0
+	 * @param array{status: string, user_id?: int, after?: int} $filters As for count_matching().
+	 * @return string Prepared SQL.
+	 */
+	private function get_filter_sql( array $filters ): string {
+		global $wpdb;
+
+		$user_id = $filters['user_id'] ?? 0;
+		$sql     = $wpdb->prepare( ' WHERE started_at >= %d', $filters['after'] ?? 0 );
+
+		if ( ABILITY_STATUS_CURRENT === $filters['status'] ) {
+			$sql .= $wpdb->prepare( ' AND active_key IS NOT NULL AND is_log_only = 0 AND expires_at > %d', time() );
+		} elseif ( ABILITY_STATUS_LOG_ONLY === $filters['status'] ) {
+			$sql .= ' AND is_log_only = 1';
+		} else {
+			// The whole history.
+		}
+
+		return $user_id > 0 ? $sql . $wpdb->prepare( ' AND user_id = %d', $user_id ) : $sql;
+	}
+
+	/**
+	 * Count what the alarms have done since a given time, leaving out mistakes.
+	 *
+	 * @since 0.7.0
+	 * @param int $after Unix timestamp.
+	 * @return ?array{users: int, suspensions: int, log_only_trips: int} Null when the database refused.
+	 */
+	public function count_trips( int $after ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COUNT( DISTINCT user_id ) AS user_count, COALESCE( SUM( is_log_only = 0 ), 0 ) AS suspension_count, COALESCE( SUM( is_log_only = 1 ), 0 ) AS log_only_count FROM %i WHERE started_at >= %d AND alarm_id <> '' AND is_mistake = 0",
+				$this->get_table_name(),
+				$after
+			)
+		);
+
+		return null === $row ? null : array(
+			'users'          => (int) $row->user_count,
+			'suspensions'    => (int) $row->suspension_count,
+			'log_only_trips' => (int) $row->log_only_count,
+		);
+	}
+
+	/**
+	 * Rank users by how often alarms have suspended them, then by how often alarms have only logged them.
+	 *
+	 * @since 0.7.0
+	 * @param int $after Unix timestamp.
+	 * @param int $limit Most users to return.
+	 * @return ?object[] Rows with user_id, suspension_count, log_only_count and last_tripped_at. Null when the database refused.
+	 */
+	public function get_offenders( int $after, int $limit ): ?array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT user_id, SUM( is_log_only = 0 ) AS suspension_count, SUM( is_log_only = 1 ) AS log_only_count, MAX( started_at ) AS last_tripped_at FROM %i WHERE started_at >= %d AND alarm_id <> '' AND is_mistake = 0 GROUP BY user_id ORDER BY suspension_count DESC, log_only_count DESC, last_tripped_at DESC, user_id LIMIT %d",
+				$this->get_table_name(),
+				$after,
+				$limit
+			)
+		);
+
+		return '' === $wpdb->last_error ? $rows : null;
+	}
+
+	/**
 	 * Delete every suspension of a user who has been deleted.
 	 *
 	 * @since 0.2.0

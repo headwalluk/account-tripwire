@@ -69,6 +69,13 @@ The hook is `check_comment_flood` at priority 5, ahead of WordPress's own check.
 - The fields on a user's edit screen belong to a separate form, through their `form` attribute. Inside WordPress's form, pressing Enter in any profile field would press our button
 - There is no "suspend all". One wrong click would lock out every member
 
+## Abilities
+
+- They are off by default, because an agent passes what it reads to another company, and the answers include IP addresses
+- They only read. Suspending or unsuspending through an agent would need its own setting and more thought about mistakes
+- A failed query returns an error. Counting it as zero would have an agent report that nobody is suspended
+- `scan` isn't included, because it can take too long for a web request
+
 ## Default alarms
 
 The `acttrip_default_alarms` option records the last shipped values of each default alarm a site has been given. On each request they are compared with the shipped ones, and anything new is applied:

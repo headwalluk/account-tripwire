@@ -21,11 +21,13 @@ It watches LearnDash quizzes and WordPress comments, and a developer can add oth
 - [Alarms](docs/alarms.md): the default alarms, how to choose limits, and how to try them on past activity
 - [Suspensions](docs/suspensions.md): suspending and unsuspending people, and the history
 - [WP-CLI](docs/wp-cli.md): every command
+- [AI agents](docs/ai-agents.md): letting an agent answer questions about suspensions, read-only
 - [Troubleshooting](docs/troubleshooting.md): common problems, and how to let everyone back in
 
 ### Developers
 
 - [Hooks and filters](docs/developers/hooks-and-filters.md): everything that other code can rely on
+- [Abilities](docs/developers/abilities.md): the four read-only abilities, with their inputs and outputs
 - [Extending Account Tripwire](docs/developers/extending.md): recipes, from exempting a role to watching another plugin
 - [Design](docs/developers/design.md): how the plugin is built, and why
 - [Changelog](CHANGELOG.md): what changed in each release

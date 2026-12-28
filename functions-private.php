@@ -28,6 +28,7 @@ function get_default_settings(): array {
 			OPTION_ALARMS                   => array(),
 			OPTION_EVENT_RETENTION_DAYS     => DEFAULT_EVENT_RETENTION_DAYS,
 			OPTION_DELETE_DATA_ON_UNINSTALL => DEFAULT_DELETE_DATA_ON_UNINSTALL,
+			OPTION_ABILITIES_ENABLED        => DEFAULT_ABILITIES_ENABLED,
 		);
 	}
 
@@ -239,6 +240,27 @@ function format_duration( int $seconds ): string {
 }
 
 /**
+ * Find a user by ID, login or email address, in that order.
+ *
+ * @since 0.7.0
+ * @param string $identifier User ID, login or email address.
+ * @return ?\WP_User
+ */
+function find_user( string $identifier ): ?\WP_User {
+	$user = false;
+
+	foreach ( array( 'id', 'login', 'email' ) as $field ) {
+		$user = 'id' === $field && ! ctype_digit( $identifier ) ? false : get_user_by( $field, $identifier );
+
+		if ( $user instanceof \WP_User ) {
+			break;
+		}
+	}
+
+	return $user instanceof \WP_User ? $user : null;
+}
+
+/**
  * Get the label of each alarm mode.
  *
  * @since 0.5.0
@@ -279,19 +301,15 @@ function get_event_type_label( string $event_type, array $event_types ): string 
  * @return string
  */
 function get_status_label( Suspension $suspension ): string {
-	if ( $suspension->is_log_only ) {
-		$label = _x( 'Logged only, not suspended', 'suspension status', 'account-tripwire' );
-	} elseif ( $suspension->is_active() ) {
-		$label = _x( 'Suspended', 'suspension status', 'account-tripwire' );
-	} elseif ( $suspension->is_mistake ) {
-		$label = _x( 'Ended early, as a mistake', 'suspension status', 'account-tripwire' );
-	} elseif ( $suspension->ended_at > 0 ) {
-		$label = _x( 'Ended early', 'suspension status', 'account-tripwire' );
-	} else {
-		$label = _x( 'Expired', 'suspension status', 'account-tripwire' );
-	}
+	$labels = array(
+		SUSPENSION_STATUS_LOG_ONLY => _x( 'Logged only, not suspended', 'suspension status', 'account-tripwire' ),
+		SUSPENSION_STATUS_ACTIVE   => _x( 'Suspended', 'suspension status', 'account-tripwire' ),
+		SUSPENSION_STATUS_MISTAKE  => _x( 'Ended early, as a mistake', 'suspension status', 'account-tripwire' ),
+		SUSPENSION_STATUS_ENDED    => _x( 'Ended early', 'suspension status', 'account-tripwire' ),
+		SUSPENSION_STATUS_EXPIRED  => _x( 'Expired', 'suspension status', 'account-tripwire' ),
+	);
 
-	return $label;
+	return $labels[ $suspension->get_status() ];
 }
 
 /**

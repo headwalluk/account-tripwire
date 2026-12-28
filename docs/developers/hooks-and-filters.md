@@ -123,6 +123,7 @@ See [Watch another plugin](extending.md#watch-another-plugin).
 
 - The shortcodes `[acttrip_suspended_until]` and `[acttrip_logout_link]`
 - The [WP-CLI commands](../wp-cli.md) and their options
+- The [abilities](abilities.md): their names, inputs and outputs
 - The option `acttrip_mode`, for setting the mode before the plugin is first activated: `suspend`, `log_only` or `off`
 - The error code `acttrip_suspended`, sent with status 403:
 

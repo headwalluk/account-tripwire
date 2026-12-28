@@ -574,15 +574,7 @@ class CLI_Commands {
 	 * @return \WP_User
 	 */
 	private function get_user( string $identifier ): \WP_User {
-		$user = false;
-
-		foreach ( array( 'id', 'login', 'email' ) as $field ) {
-			$user = 'id' === $field && ! ctype_digit( $identifier ) ? false : get_user_by( $field, $identifier );
-
-			if ( $user instanceof \WP_User ) {
-				break;
-			}
-		}
+		$user = find_user( $identifier );
 
 		if ( ! $user instanceof \WP_User ) {
 			\WP_CLI::error( sprintf( "No user found for '%s'.", $identifier ) );
@@ -634,24 +626,12 @@ class CLI_Commands {
 	private function describe( Suspension $suspension ): array {
 		$user = get_userdata( $suspension->user_id );
 
-		if ( $suspension->is_log_only ) {
-			$status = 'log only';
-		} elseif ( $suspension->is_active() ) {
-			$status = 'active';
-		} elseif ( $suspension->is_mistake ) {
-			$status = 'ended as a mistake';
-		} elseif ( $suspension->ended_at > 0 ) {
-			$status = 'ended early';
-		} else {
-			$status = 'expired';
-		}
-
 		return array(
 			'user_id'    => $suspension->user_id,
 			'user_login' => $user instanceof \WP_User ? $user->user_login : '',
 			'started'    => $this->format_time( $suspension->started_at ),
 			'expires'    => $this->format_time( $suspension->expires_at ),
-			'status'     => $status,
+			'status'     => str_replace( '_', ' ', $suspension->get_status() ),
 			'source'     => $suspension->is_automatic() ? $suspension->alarm_id : 'manual',
 			'reason'     => $suspension->reason,
 		);

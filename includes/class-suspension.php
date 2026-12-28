@@ -59,6 +59,28 @@ class Suspension {
 	}
 
 	/**
+	 * Get where the suspension stands.
+	 *
+	 * @since 0.7.0
+	 * @return string A SUSPENSION_STATUS_* value.
+	 */
+	public function get_status(): string {
+		if ( $this->is_log_only ) {
+			$status = SUSPENSION_STATUS_LOG_ONLY;
+		} elseif ( $this->is_active() ) {
+			$status = SUSPENSION_STATUS_ACTIVE;
+		} elseif ( $this->is_mistake ) {
+			$status = SUSPENSION_STATUS_MISTAKE;
+		} elseif ( $this->ended_at > 0 ) {
+			$status = SUSPENSION_STATUS_ENDED;
+		} else {
+			$status = SUSPENSION_STATUS_EXPIRED;
+		}
+
+		return $status;
+	}
+
+	/**
 	 * Whether an alarm made the suspension, rather than a person.
 	 *
 	 * @since 0.2.0

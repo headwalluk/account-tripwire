@@ -13,6 +13,7 @@
  * @var string $alert_addresses          Comma-separated addresses, or ''
  * @var int    $event_retention_days     Days to keep events
  * @var bool   $delete_data_on_uninstall Whether uninstalling deletes all plugin data
+ * @var bool   $abilities_enabled        Whether AI agents can query the plugin
  */
 
 namespace Account_Tripwire;
@@ -143,6 +144,15 @@ printf(
 	(int) EVENT_RETENTION_DAYS_MAX,
 	esc_html_x( 'days', 'unit suffix after a number input', 'account-tripwire' ),
 	esc_html__( 'Events include the user\'s IP address. They are kept for longer if an alarm needs them.', 'account-tripwire' )
+);
+
+printf(
+	'<tr><th scope="row">%s</th><td><label><input type="checkbox" name="%s" value="1" %s> %s</label><p class="description">%s</p></td></tr>',
+	esc_html__( 'AI agents', 'account-tripwire' ),
+	esc_attr( OPTION_ABILITIES_ENABLED ),
+	checked( $abilities_enabled, true, false ),
+	esc_html__( 'Let AI agents ask about suspensions and activity', 'account-tripwire' ),
+	esc_html__( 'This is read-only, and the agent must sign in as an administrator. Answers include usernames and IP addresses, which an agent usually sends to the company that runs it.', 'account-tripwire' )
 );
 
 printf(

@@ -32,6 +32,7 @@ const OPTION_DELETE_DATA_ON_UNINSTALL = 'acttrip_delete_data_on_uninstall';
 const OPTION_VERSION                  = 'acttrip_version';
 const OPTION_DEFAULT_ALARMS           = 'acttrip_default_alarms';
 const OPTION_LAST_ALERT_AT            = 'acttrip_last_alert_at';
+const OPTION_ABILITIES_ENABLED        = 'acttrip_abilities_enabled';
 
 /**
  * Prefix shared by every option the plugin stores.
@@ -64,6 +65,38 @@ const SUSPENSION_REASON_MAX_LENGTH = 255;
 const SUSPENSION_HOURS_MIN         = 1;
 const SUSPENSION_HOURS_MAX         = 8760; // A year.
 const ERROR_CODE_SUSPENDED         = 'acttrip_suspended';
+
+/**
+ * Where a suspension stands, from Suspension::get_status().
+ *
+ * @since 0.7.0
+ */
+const SUSPENSION_STATUS_ACTIVE   = 'active';
+const SUSPENSION_STATUS_LOG_ONLY = 'log_only';
+const SUSPENSION_STATUS_MISTAKE  = 'ended_as_mistake';
+const SUSPENSION_STATUS_ENDED    = 'ended_early';
+const SUSPENSION_STATUS_EXPIRED  = 'expired';
+const SUSPENSION_STATUSES        = array( SUSPENSION_STATUS_ACTIVE, SUSPENSION_STATUS_LOG_ONLY, SUSPENSION_STATUS_MISTAKE, SUSPENSION_STATUS_ENDED, SUSPENSION_STATUS_EXPIRED );
+
+/**
+ * Abilities API: category, ability names, filters and bounds.
+ *
+ * @since 0.7.0
+ */
+const ABILITY_CATEGORY          = 'account-tripwire';
+const ABILITY_GET_STATUS        = 'account-tripwire/get-status';
+const ABILITY_LIST_SUSPENSIONS  = 'account-tripwire/list-suspensions';
+const ABILITY_LIST_OFFENDERS    = 'account-tripwire/list-offenders';
+const ABILITY_GET_USER_ACTIVITY = 'account-tripwire/get-user-activity';
+const ABILITY_STATUS_CURRENT    = 'current';
+const ABILITY_STATUS_LOG_ONLY   = 'log_only';
+const ABILITY_STATUS_ALL        = 'all';
+const ABILITY_STATUS_FILTERS    = array( ABILITY_STATUS_CURRENT, ABILITY_STATUS_LOG_ONLY, ABILITY_STATUS_ALL );
+const ABILITY_DAYS_DEFAULT      = 30;
+const ABILITY_DAYS_MAX          = 3650;
+const ABILITY_LIMIT_DEFAULT     = 20;
+const ABILITY_LIMIT_MAX         = 100;
+const ABILITY_ADDRESSES_MAX     = 20;
 
 /**
  * Event types reported by the plugin itself, and what any event type must look like.
@@ -239,4 +272,5 @@ const DEFAULT_SUSPENSION_PAGE_ID       = 0;
 const DEFAULT_ALERT_ADDRESSES          = '';
 const DEFAULT_EVENT_RETENTION_DAYS     = 30;
 const DEFAULT_DELETE_DATA_ON_UNINSTALL = false;
+const DEFAULT_ABILITIES_ENABLED        = false;
 const DEFAULT_SUSPENSION_HOURS         = 24;

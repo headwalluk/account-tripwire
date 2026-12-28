@@ -158,6 +158,89 @@ class Events {
 	}
 
 	/**
+	 * Get a user's latest events, newest first.
+	 *
+	 * @since 0.7.0
+	 * @param int $user_id User ID.
+	 * @param int $limit   Most to get.
+	 * @return ?object[] Rows with event_type, occurred_at and ip_address. Null when the database refused.
+	 */
+	public function get_latest( int $user_id, int $limit ): ?array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT event_type, occurred_at, ip_address FROM %i WHERE user_id = %d ORDER BY id DESC LIMIT %d', $this->get_table_name(), $user_id, $limit )
+		);
+
+		return '' === $wpdb->last_error ? $rows : null;
+	}
+
+	/**
+	 * Get the latest event of each of several users.
+	 *
+	 * @since 0.7.0
+	 * @param int[] $user_ids User IDs.
+	 * @return ?array<int,object> Rows with occurred_at and ip_address, keyed by user ID. Null when the database refused.
+	 */
+	public function get_latest_addresses( array $user_ids ): ?array {
+		global $wpdb;
+
+		$rows = array();
+
+		if ( array() !== $user_ids ) {
+			$placeholders = implode( ', ', array_fill( 0, count( $user_ids ), '%d' ) );
+
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders -- $placeholders holds only %d.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT user_id, occurred_at, ip_address FROM %i WHERE id IN ( SELECT MAX( id ) FROM %i WHERE user_id IN ( {$placeholders} ) GROUP BY user_id )",
+					array( $this->get_table_name(), $this->get_table_name(), ...$user_ids )
+				)
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+
+			$rows = '' === $wpdb->last_error ? array_column( $rows, null, 'user_id' ) : null;
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Count a user's events of each type, most recent type first.
+	 *
+	 * @since 0.7.0
+	 * @param int $user_id User ID.
+	 * @return ?object[] Rows with event_type, event_count and last_at. Null when the database refused.
+	 */
+	public function summarise_types( int $user_id ): ?array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT event_type, COUNT(*) AS event_count, MAX( occurred_at ) AS last_at FROM %i WHERE user_id = %d GROUP BY event_type ORDER BY last_at DESC, event_type', $this->get_table_name(), $user_id )
+		);
+
+		return '' === $wpdb->last_error ? $rows : null;
+	}
+
+	/**
+	 * Count a user's events from each IP address, most recent address first.
+	 *
+	 * @since 0.7.0
+	 * @param int $user_id User ID.
+	 * @param int $limit   Most addresses to return.
+	 * @return ?object[] Rows with ip_address, event_count and last_at. Null when the database refused.
+	 */
+	public function summarise_addresses( int $user_id, int $limit ): ?array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( "SELECT ip_address, COUNT(*) AS event_count, MAX( occurred_at ) AS last_at FROM %i WHERE user_id = %d AND ip_address <> '' GROUP BY ip_address ORDER BY last_at DESC, ip_address LIMIT %d", $this->get_table_name(), $user_id, $limit )
+		);
+
+		return '' === $wpdb->last_error ? $rows : null;
+	}
+
+	/**
 	 * Delete every event of a user, such as one who has been deleted.
 	 *
 	 * @since 0.3.0

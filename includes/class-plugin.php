@@ -123,6 +123,14 @@ class Plugin {
 	private ?Users_Screen $users_screen = null;
 
 	/**
+	 * Abilities; created on first use by get_abilities().
+	 *
+	 * @since 0.7.0
+	 * @var ?Abilities
+	 */
+	private ?Abilities $abilities = null;
+
+	/**
 	 * Default alarms; created on first use by get_default_alarms().
 	 *
 	 * @since 0.6.0
@@ -321,6 +329,20 @@ class Plugin {
 	}
 
 	/**
+	 * Get the abilities, creating the object on first use.
+	 *
+	 * @since 0.7.0
+	 * @return Abilities
+	 */
+	public function get_abilities(): Abilities {
+		if ( null === $this->abilities ) {
+			$this->abilities = new Abilities();
+		}
+
+		return $this->abilities;
+	}
+
+	/**
 	 * Get the default alarms, creating the object on first use.
 	 *
 	 * @since 0.6.0
@@ -456,6 +478,10 @@ class Plugin {
 		// Alerts, for automatic suspensions and log-only alarms.
 		add_action( 'acttrip_user_suspended', array( $this->get_alerts(), 'send_suspension_alert' ) );
 		add_action( 'acttrip_alarm_tripped', array( $this->get_alerts(), 'send_log_only_alert' ), 10, 5 );
+
+		// Read-only queries for AI agents, when switched on in the settings.
+		add_action( 'wp_abilities_api_categories_init', array( $this->get_abilities(), 'register_category' ) );
+		add_action( 'wp_abilities_api_init', array( $this->get_abilities(), 'register_abilities' ) );
 
 		// Personal data tools, which also run outside wp-admin.
 		add_filter( 'wp_privacy_personal_data_exporters', array( $this->get_personal_data(), 'add_exporter' ) );
