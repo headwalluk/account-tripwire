@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- Alarms. Each counts one type of event within a time window, and suspends the user for its own length of time when the limit is reached. Each can suspend, only log, or be off.
+- WordPress comments: five attempts to comment within a minute suspend a logged-in user for an hour.
+- Repeat offenders: a second automatic suspension within 30 days lasts five days.
+- The `acttrip_record_event` action, for custom code to report its own events, and filters to add alarms, event types and integrations.
+- `wp acttrip alarms`.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

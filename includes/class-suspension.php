@@ -32,6 +32,7 @@ class Suspension {
 	 * @param int    $created_by User who made it by hand, or 0 for an alarm or WP-CLI.
 	 * @param int    $ended_by   User who ended it early, or 0 for WP-CLI or an expiry.
 	 * @param bool   $is_mistake Whether it was ended as a mistake.
+	 * @param bool   $is_log_only Whether an alarm only recorded it, and nobody was suspended.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -43,7 +44,8 @@ class Suspension {
 		public readonly string $alarm_id,
 		public readonly int $created_by,
 		public readonly int $ended_by,
-		public readonly bool $is_mistake
+		public readonly bool $is_mistake,
+		public readonly bool $is_log_only
 	) {}
 
 	/**
@@ -53,7 +55,7 @@ class Suspension {
 	 * @return bool
 	 */
 	public function is_active(): bool {
-		return 0 === $this->ended_at && $this->expires_at > time();
+		return ! $this->is_log_only && 0 === $this->ended_at && $this->expires_at > time();
 	}
 
 	/**

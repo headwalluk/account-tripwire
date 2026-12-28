@@ -1,0 +1,152 @@
+<?php
+/**
+ * Events Class
+ *
+ * @package Account_Tripwire
+ * @since 0.3.0
+ */
+
+namespace Account_Tripwire;
+
+// Exit if accessed directly.
+defined( 'ABSPATH' ) || die();
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The plugin's own table. Never cached: parallel requests must see each other's events at once.
+
+/**
+ * Stores and counts events in the plugin's own table.
+ *
+ * @since 0.3.0
+ */
+class Events {
+
+	/**
+	 * Get the table's full name.
+	 *
+	 * @since 0.3.0
+	 * @return string
+	 */
+	private function get_table_name(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . TABLE_EVENTS;
+	}
+
+	/**
+	 * Create or upgrade the table.
+	 *
+	 * @since 0.3.0
+	 * @return bool Whether the table exists afterwards.
+	 */
+	public function install_table(): bool {
+		return install_table(
+			$this->get_table_name(),
+			"id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			user_id bigint(20) unsigned NOT NULL,
+			event_type varchar(64) NOT NULL,
+			occurred_at bigint(20) unsigned NOT NULL,
+			ip_address varchar(45) NOT NULL DEFAULT '',
+			PRIMARY KEY  (id),
+			KEY user_type_time (user_id,event_type,occurred_at),
+			KEY event_type (event_type),
+			KEY occurred_at (occurred_at)"
+		);
+	}
+
+	/**
+	 * Store an event that has just happened.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id    User who did it.
+	 * @param string $event_type Event type.
+	 * @return bool Whether it was stored.
+	 */
+	public function add( int $user_id, string $event_type ): bool {
+		global $wpdb;
+
+		// REMOTE_ADDR only: a client can put anything in a forwarded header.
+		$ip_address = filter_var( $_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Validated as an IP address here.
+
+		$is_stored = 1 === $wpdb->insert(
+			$this->get_table_name(),
+			array(
+				'user_id'     => $user_id,
+				'event_type'  => $event_type,
+				'occurred_at' => time(),
+				'ip_address'  => false === $ip_address ? '' : $ip_address,
+			),
+			array( '%d', '%s', '%d', '%s' )
+		);
+
+		if ( ! $is_stored ) {
+			log_error( sprintf( 'Event %s for user %d was not stored: %s', $event_type, $user_id, $wpdb->last_error ) );
+		}
+
+		return $is_stored;
+	}
+
+	/**
+	 * Count a user's events of one type after a given time.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id    User ID.
+	 * @param string $event_type Event type.
+	 * @param int    $after      Unix timestamp; events in that second don't count.
+	 * @return int
+	 */
+	public function count_after( int $user_id, string $event_type, int $after ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d AND event_type = %s AND occurred_at > %d', $this->get_table_name(), $user_id, $event_type, $after )
+		);
+	}
+
+	/**
+	 * Get every event type in the table.
+	 *
+	 * @since 0.3.0
+	 * @return string[]
+	 */
+	public function get_logged_types(): array {
+		global $wpdb;
+
+		return $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT event_type FROM %i ORDER BY event_type', $this->get_table_name() ) );
+	}
+
+	/**
+	 * Delete events from before a given time, in batches that don't hold up other requests.
+	 *
+	 * @since 0.3.0
+	 * @param int $before Unix timestamp.
+	 * @return int Number deleted. What is left over goes in the next run.
+	 */
+	public function delete_before( int $before ): int {
+		global $wpdb;
+
+		$total_count = 0;
+		$batch       = 0;
+
+		do {
+			$deleted_count = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE occurred_at < %d LIMIT %d', $this->get_table_name(), $before, CLEAN_UP_BATCH_SIZE ) );
+			$total_count  += $deleted_count;
+			++$batch;
+		} while ( CLEAN_UP_BATCH_SIZE === $deleted_count && $batch < CLEAN_UP_BATCHES_MAX );
+
+		return $total_count;
+	}
+
+	/**
+	 * Delete every event of a user who has been deleted.
+	 *
+	 * @since 0.3.0
+	 * @param mixed $user_id The deleted user.
+	 */
+	public function delete_for_user( mixed $user_id ): void {
+		global $wpdb;
+
+		if ( is_numeric( $user_id ) && (int) $user_id > 0 ) {
+			$wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) );
+		}
+	}
+}

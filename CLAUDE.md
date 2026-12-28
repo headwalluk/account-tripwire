@@ -17,6 +17,11 @@ only what is specific to Account Tripwire.
 
 - `includes/class-plugin.php`: wires every hook, owns the shared instances
 - `includes/class-request-guard.php`: refuses suspended users' requests. High impact
+- `includes/class-alarm-monitor.php`: records events, checks alarms, suspends. High impact
+- `includes/class-events.php`: the events table; `includes/class-alarm.php`: one alarm
+- `includes/interface-integration.php`: what an integration provides. Integrations attach their own hooks in
+  `register_hooks()`, an exception to the rule that `class-plugin.php` wires them all, so that other plugins
+  can add one
 - `includes/class-suspensions.php`: the suspensions table; `Suspension` is one row
 - `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice
@@ -30,6 +35,12 @@ only what is specific to Account Tripwire.
 - Table `acttrip_suspensions`: every suspension. The unique `active_key` column marks a user's current one,
   which is what makes creating it atomic. It is never cached, and never copied to user meta: with a
   persistent object cache, parallel requests could keep a stale copy
+- Table `acttrip_events`: one row per event, deleted daily after the retention period or the longest alarm
+  window, whichever is longer
+- When any suspension ends, that user's counts start again. Alarms that count `account_suspended` read the
+  suspensions table instead, and keep their own count
+- `acttrip_seeded_integrations`: which integrations' default alarms have been added. Never add a default
+  alarm to an integration that is already listed
 - `Plugin::check_version()` runs `dbDelta` whenever the stored version differs, so bump the version with any
   schema change
 

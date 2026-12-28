@@ -3,7 +3,7 @@
  * Plugin Name: Account Tripwire
  * Plugin URI: https://headwall-hosting.com/plugins/account-tripwire/
  * Description: Suspends a user account for a set time when it behaves like a script.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires at least: 7.2
  * Requires PHP: 8.2
  * Author: Paul Faulkner
@@ -19,7 +19,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || die();
 
-define( 'ACTTRIP_VERSION', '0.2.0' );
+define( 'ACTTRIP_VERSION', '0.3.0' );
 define( 'ACTTRIP_FILE', __FILE__ );
 define( 'ACTTRIP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ACTTRIP_URL', plugin_dir_url( __FILE__ ) );
@@ -33,6 +33,11 @@ require_once ACTTRIP_PATH . 'includes/class-suspension.php';
 require_once ACTTRIP_PATH . 'includes/class-suspensions.php';
 require_once ACTTRIP_PATH . 'includes/class-suspension-page.php';
 require_once ACTTRIP_PATH . 'includes/class-request-guard.php';
+require_once ACTTRIP_PATH . 'includes/class-events.php';
+require_once ACTTRIP_PATH . 'includes/class-alarm.php';
+require_once ACTTRIP_PATH . 'includes/class-alarm-monitor.php';
+require_once ACTTRIP_PATH . 'includes/interface-integration.php';
+require_once ACTTRIP_PATH . 'includes/class-comments-integration.php';
 require_once ACTTRIP_PATH . 'includes/class-plugin.php';
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -57,6 +62,16 @@ function acttrip_activate(): void {
 	Account_Tripwire\Plugin::instance()->install();
 }
 register_activation_hook( __FILE__, 'acttrip_activate' );
+
+/**
+ * Deactivation hook: stop the daily clean-up.
+ *
+ * @since 0.3.0
+ */
+function acttrip_deactivate(): void {
+	wp_clear_scheduled_hook( Account_Tripwire\CRON_CLEAN_UP );
+}
+register_deactivation_hook( __FILE__, 'acttrip_deactivate' );
 
 /**
  * Initialise the plugin.

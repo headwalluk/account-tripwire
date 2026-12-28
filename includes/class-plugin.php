@@ -59,6 +59,30 @@ class Plugin {
 	private ?Request_Guard $request_guard = null;
 
 	/**
+	 * Events store; created on first use by get_events().
+	 *
+	 * @since 0.3.0
+	 * @var ?Events
+	 */
+	private ?Events $events = null;
+
+	/**
+	 * Alarm monitor; created on first use by get_alarm_monitor().
+	 *
+	 * @since 0.3.0
+	 * @var ?Alarm_Monitor
+	 */
+	private ?Alarm_Monitor $alarm_monitor = null;
+
+	/**
+	 * Integrations whose plugin or feature is active, keyed by ID; empty until init.
+	 *
+	 * @since 0.3.0
+	 * @var array<string,Integration>
+	 */
+	private array $integrations = array();
+
+	/**
 	 * Get the single instance of the class.
 	 *
 	 * @since 0.1.0
@@ -129,6 +153,105 @@ class Plugin {
 	}
 
 	/**
+	 * Get the events store, creating it on first use.
+	 *
+	 * @since 0.3.0
+	 * @return Events
+	 */
+	public function get_events(): Events {
+		if ( null === $this->events ) {
+			$this->events = new Events();
+		}
+
+		return $this->events;
+	}
+
+	/**
+	 * Get the alarm monitor, creating it on first use.
+	 *
+	 * @since 0.3.0
+	 * @return Alarm_Monitor
+	 */
+	public function get_alarm_monitor(): Alarm_Monitor {
+		if ( null === $this->alarm_monitor ) {
+			$this->alarm_monitor = new Alarm_Monitor();
+		}
+
+		return $this->alarm_monitor;
+	}
+
+	/**
+	 * Get every valid alarm, whatever its mode.
+	 *
+	 * @since 0.3.0
+	 * @return array<string,Alarm>
+	 */
+	public function get_alarms(): array {
+		$settings = $this->get_settings();
+
+		/**
+		 * Filters the alarms, to add, change or remove them in code.
+		 *
+		 * @since 0.3.0
+		 * @param array $alarms Definitions keyed by alarm ID: name, event_type, count, window, suspension and mode.
+		 */
+		$definitions = apply_filters( 'acttrip_alarms', $settings->get_array( OPTION_ALARMS ) );
+		$definitions = is_array( $definitions ) ? $settings->validate_alarms( $definitions ) : $settings->get_array( OPTION_ALARMS );
+		$alarms      = array();
+
+		foreach ( $definitions as $alarm_id => $definition ) {
+			$alarms[ $alarm_id ] = new Alarm( (string) $alarm_id, $definition['name'], $definition['event_type'], $definition['count'], $definition['window'], $definition['suspension'], $definition['mode'] );
+		}
+
+		return $alarms;
+	}
+
+	/**
+	 * Get every known event type and its label.
+	 *
+	 * Merges the registered types with those already logged and those used by alarms, so that a type
+	 * from custom code or an inactive plugin still appears. It queries the events table: call it only for display.
+	 *
+	 * @since 0.3.0
+	 * @return array<string,array{label: string, is_registered: bool}>
+	 */
+	public function get_event_types(): array {
+		$registered = array( EVENT_ACCOUNT_SUSPENDED => __( 'Account suspended automatically', 'account-tripwire' ) );
+
+		foreach ( $this->integrations as $integration ) {
+			$registered += $integration->get_event_types();
+		}
+
+		/**
+		 * Filters the registered event types.
+		 *
+		 * @since 0.3.0
+		 * @param array<string,string> $registered Labels keyed by event type.
+		 */
+		$filtered    = apply_filters( 'acttrip_event_types', $registered );
+		$registered  = is_array( $filtered ) ? $filtered : $registered;
+		$event_types = array();
+
+		foreach ( $registered as $event_type => $label ) {
+			$event_types[ $event_type ] = array(
+				'label'         => is_string( $label ) ? $label : (string) $event_type,
+				'is_registered' => true,
+			);
+		}
+
+		foreach ( array_merge( $this->get_events()->get_logged_types(), array_column( $this->get_alarms(), 'event_type' ) ) as $event_type ) {
+			$event_types += array(
+				$event_type => array(
+					'label'         => $event_type,
+					'is_registered' => false,
+				),
+			);
+		}
+
+		return $event_types;
+	}
+
+	/**
 	 * Attach every hook.
 	 *
 	 * @since 0.1.0
@@ -162,8 +285,14 @@ class Plugin {
 		add_shortcode( SHORTCODE_SUSPENDED_UNTIL, array( $suspension_page, 'render_suspended_until' ) );
 		add_shortcode( SHORTCODE_LOGOUT_LINK, array( $suspension_page, 'render_logout_link' ) );
 
-		// Deleted users leave no records behind.
+		// Events and alarms. Integrations start after most plugins have set themselves up, and attach their own hooks.
+		add_action( 'init', array( $this, 'start_integrations' ), 20 );
+		add_action( 'acttrip_record_event', array( $this->get_alarm_monitor(), 'handle_event' ), 10, 2 );
+
+		// Old events are deleted daily. Deleted users leave no records behind.
+		add_action( CRON_CLEAN_UP, array( $this->get_alarm_monitor(), 'clean_up' ) );
 		add_action( 'deleted_user', array( $this->get_suspensions(), 'delete_for_user' ) );
+		add_action( 'deleted_user', array( $this->get_events(), 'delete_for_user' ) );
 	}
 
 	/**
@@ -196,8 +325,84 @@ class Plugin {
 	public function install(): void {
 		add_missing_settings();
 
-		if ( $this->get_suspensions()->install_table() ) {
+		$has_suspensions = $this->get_suspensions()->install_table();
+		$has_events      = $this->get_events()->install_table();
+
+		if ( $has_suspensions && $has_events ) {
 			update_option( OPTION_VERSION, ACTTRIP_VERSION, true );
 		}
+	}
+
+	/**
+	 * Start each integration that has something to watch, and schedule the daily clean-up.
+	 *
+	 * @since 0.3.0
+	 */
+	public function start_integrations(): void {
+		$built_in = array( new Comments_Integration() );
+
+		/**
+		 * Filters the integrations. Add an object that implements Account_Tripwire\Integration.
+		 *
+		 * @since 0.3.0
+		 * @param Integration[] $built_in The plugin's own integrations.
+		 */
+		$integrations = apply_filters( 'acttrip_integrations', $built_in );
+
+		foreach ( is_array( $integrations ) ? $integrations : $built_in as $integration ) {
+			if ( $integration instanceof Integration && $integration->is_available() ) {
+				$this->integrations[ $integration->get_id() ] = $integration;
+				$integration->register_hooks();
+			}
+		}
+
+		$this->add_default_alarms();
+
+		if ( false === wp_next_scheduled( CRON_CLEAN_UP ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', CRON_CLEAN_UP );
+		}
+	}
+
+	/**
+	 * Add the default alarms of each integration seen for the first time.
+	 *
+	 * Each is added once only, so an alarm the operator deletes never comes back.
+	 *
+	 * @since 0.3.0
+	 */
+	private function add_default_alarms(): void {
+		$stored     = get_option( OPTION_SEEDED_INTEGRATIONS, array() );
+		$seeded     = is_array( $stored ) ? $stored : array();
+		$new_alarms = array();
+		$new_ids    = array_diff( array_merge( array( SEED_ID_CORE ), array_keys( $this->integrations ) ), $seeded );
+
+		foreach ( $new_ids as $integration_id ) {
+			$new_alarms += SEED_ID_CORE === $integration_id ? $this->get_core_alarms() : $this->integrations[ $integration_id ]->get_default_alarms();
+		}
+
+		if ( array() !== $new_ids ) {
+			// Union keeps an alarm that is already stored under the same ID.
+			update_option( OPTION_ALARMS, $this->get_settings()->get_array( OPTION_ALARMS ) + $new_alarms, true );
+			update_option( OPTION_SEEDED_INTEGRATIONS, array_values( array_merge( $seeded, $new_ids ) ), true );
+		}
+	}
+
+	/**
+	 * Get the default alarms that belong to no integration.
+	 *
+	 * @since 0.3.0
+	 * @return array<string,array{name: string, event_type: string, count: int, window: int, suspension: int, mode: string}>
+	 */
+	private function get_core_alarms(): array {
+		return array(
+			'repeat_offender' => array(
+				'name'       => __( 'Repeat offender', 'account-tripwire' ),
+				'event_type' => EVENT_ACCOUNT_SUSPENDED,
+				'count'      => 2,
+				'window'     => 30 * DAY_IN_SECONDS,
+				'suspension' => 5 * DAY_IN_SECONDS,
+				'mode'       => MODE_SUSPEND,
+			),
+		);
 	}
 }

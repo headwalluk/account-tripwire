@@ -97,6 +97,24 @@ class Settings {
 	}
 
 	/**
+	 * Get an array setting.
+	 *
+	 * @since 0.3.0
+	 * @param string $key Option name, an OPTION_* constant.
+	 * @return array
+	 * @throws \LogicException When $key is not an array setting.
+	 */
+	public function get_array( string $key ): array {
+		$value = $this->get_value( $key );
+
+		if ( ! is_array( $value ) ) {
+			throw new \LogicException( sprintf( 'Account Tripwire: %s is not an array setting.', esc_html( $key ) ) );
+		}
+
+		return $value;
+	}
+
+	/**
 	 * Drop the loaded settings when one of them is added, updated or deleted.
 	 *
 	 * @since 0.1.0
@@ -202,6 +220,11 @@ class Settings {
 					'validate' => fn( mixed $value ): ?string => $this->validate_email_list( $value ),
 					'sanitize' => 'sanitize_alert_addresses',
 				),
+				OPTION_ALARMS                   => array(
+					'type'     => 'array',
+					'validate' => fn( mixed $value ): ?array => is_array( $value ) ? $this->validate_alarms( $value ) : null,
+					'sanitize' => null,
+				),
 				OPTION_EVENT_RETENTION_DAYS     => array(
 					'type'     => 'integer',
 					'validate' => fn( mixed $value ): ?int => $this->validate_range( $value, EVENT_RETENTION_DAYS_MIN, EVENT_RETENTION_DAYS_MAX ),
@@ -284,6 +307,40 @@ class Settings {
 		}
 
 		return $address_list;
+	}
+
+	/**
+	 * Check a set of alarms, dropping and logging each one that isn't valid.
+	 *
+	 * @since 0.3.0
+	 * @param array $alarms Alarm definitions, keyed by alarm ID.
+	 * @return array<string,array{name: string, event_type: string, count: int, window: int, suspension: int, mode: string}>
+	 */
+	public function validate_alarms( array $alarms ): array {
+		$valid_alarms = array();
+
+		foreach ( $alarms as $alarm_id => $definition ) {
+			$definition = is_array( $definition ) ? $definition : array();
+			$event_type = $definition['event_type'] ?? null;
+			$alarm      = array(
+				'name'       => is_string( $definition['name'] ?? null ) ? sanitize_text_field( $definition['name'] ) : '',
+				'event_type' => is_string( $event_type ) && preg_match( EVENT_TYPE_PATTERN, $event_type ) ? $event_type : null,
+				'count'      => $this->validate_range( $definition['count'] ?? null, ALARM_COUNT_MIN, ALARM_COUNT_MAX ),
+				'window'     => $this->validate_range( $definition['window'] ?? null, ALARM_WINDOW_MIN, ALARM_WINDOW_MAX ),
+				'suspension' => $this->validate_range( $definition['suspension'] ?? null, ALARM_SUSPENSION_MIN, ALARM_SUSPENSION_MAX ),
+				'mode'       => $this->validate_mode( $definition['mode'] ?? null ),
+			);
+
+			// An alarm ID follows the same pattern as an event type.
+			if ( in_array( null, $alarm, true ) || ! preg_match( EVENT_TYPE_PATTERN, (string) $alarm_id ) ) {
+				$this->log_error_once( sprintf( 'Alarm %s is not valid and is ignored: %s', (string) $alarm_id, (string) wp_json_encode( $definition ) ) );
+			} else {
+				$alarm['name']             = '' === $alarm['name'] ? (string) $alarm_id : $alarm['name'];
+				$valid_alarms[ $alarm_id ] = $alarm;
+			}
+		}
+
+		return $valid_alarms;
 	}
 
 	/**

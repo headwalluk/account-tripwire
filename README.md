@@ -12,7 +12,7 @@ It is for site owners whose members can overload a site by automating it. A susp
 sees only a page saying when the suspension ends. Suspensions end by themselves, and an administrator can
 end one early.
 
-**Status:** in development. Administrators can suspend users by hand with WP-CLI. Alarms aren't built yet.
+**Status:** in development. Alarms work for WordPress comments. The LearnDash integration isn't built yet.
 
 ## Documentation
 

@@ -42,16 +42,9 @@ class Suspensions {
 	 * @return bool Whether the table exists afterwards.
 	 */
 	public function install_table(): bool {
-		global $wpdb;
-
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-
-		$table_name      = $this->get_table_name();
-		$charset_collate = $wpdb->get_charset_collate();
-
-		dbDelta(
-			"CREATE TABLE {$table_name} (
-			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+		return install_table(
+			$this->get_table_name(),
+			"id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			user_id bigint(20) unsigned NOT NULL,
 			active_key varchar(32) DEFAULT NULL,
 			started_at bigint(20) unsigned NOT NULL,
@@ -62,20 +55,12 @@ class Suspensions {
 			created_by bigint(20) unsigned NOT NULL DEFAULT 0,
 			ended_by bigint(20) unsigned NOT NULL DEFAULT 0,
 			is_mistake tinyint(1) unsigned NOT NULL DEFAULT 0,
+			is_log_only tinyint(1) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			UNIQUE KEY active_key (active_key),
 			KEY user_started (user_id,started_at),
-			KEY started_at (started_at)
-			) {$charset_collate};"
+			KEY started_at (started_at)"
 		);
-
-		$is_installed = $table_name === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table_name ) ) );
-
-		if ( ! $is_installed ) {
-			log_error( sprintf( 'The table %s could not be created: %s', $table_name, $wpdb->last_error ) );
-		}
-
-		return $is_installed;
 	}
 
 	/**
@@ -118,31 +103,12 @@ class Suspensions {
 	public function suspend( int $user_id, int $seconds, string $reason, string $alarm_id = '', int $created_by = 0 ): string {
 		global $wpdb;
 
-		$table_name = $this->get_table_name();
 		$active_key = $this->get_active_key( $user_id );
-		$now        = time();
-		$expires_at = $now + max( 1, $seconds );
+		$expires_at = time() + max( 1, $seconds );
+		$reason     = mb_substr( $reason, 0, SUSPENSION_REASON_MAX_LENGTH );
 		$result     = SUSPEND_RESULT_FAILED;
 
-		// An expired suspension keeps its key until the next one needs it.
-		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET active_key = NULL WHERE active_key = %s AND expires_at <= %d', $table_name, $active_key, $now ) );
-
-		// IGNORE: of several parallel requests, one inserts and the rest affect no rows.
-		$inserted_count = $wpdb->query(
-			$wpdb->prepare(
-				'INSERT IGNORE INTO %i (user_id, active_key, started_at, expires_at, reason, alarm_id, created_by) VALUES (%d, %s, %d, %d, %s, %s, %d)',
-				$table_name,
-				$user_id,
-				$active_key,
-				$now,
-				$expires_at,
-				mb_substr( $reason, 0, SUSPENSION_REASON_MAX_LENGTH ),
-				$alarm_id,
-				$created_by
-			)
-		);
-
-		if ( 1 === $inserted_count ) {
+		if ( $this->insert( $active_key, $user_id, $expires_at, $reason, $alarm_id, $created_by, false ) ) {
 			$result = SUSPEND_RESULT_CREATED;
 
 			/**
@@ -155,8 +121,16 @@ class Suspensions {
 			 */
 			do_action( 'acttrip_user_suspended', $user_id, $expires_at, $reason );
 		} else {
-			$insert_error  = $wpdb->last_error;
-			$updated_count = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET expires_at = %d WHERE active_key = %s AND expires_at < %d', $table_name, $expires_at, $active_key, $expires_at ) );
+			$insert_error = $wpdb->last_error;
+
+			// An alarm that lengthens a suspension becomes its cause. Lengthening by hand leaves the cause alone.
+			if ( '' === $alarm_id ) {
+				$query = $wpdb->prepare( 'UPDATE %i SET expires_at = %d WHERE active_key = %s AND expires_at < %d', $this->get_table_name(), $expires_at, $active_key, $expires_at );
+			} else {
+				$query = $wpdb->prepare( 'UPDATE %i SET expires_at = %d, alarm_id = %s, reason = %s WHERE active_key = %s AND expires_at < %d', $this->get_table_name(), $expires_at, $alarm_id, $reason, $active_key, $expires_at );
+			}
+
+			$updated_count = $wpdb->query( $query ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared in both branches above.
 
 			if ( 1 === $updated_count ) {
 				$result = SUSPEND_RESULT_EXTENDED;
@@ -168,6 +142,120 @@ class Suspensions {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Record the suspension a log-only alarm would have made.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id  User who tripped it.
+	 * @param int    $seconds  Length from now.
+	 * @param string $reason   Why, for administrators.
+	 * @param string $alarm_id Alarm that tripped.
+	 * @return bool False when one is already in force, which includes losing a race to another request.
+	 */
+	public function add_log_only( int $user_id, int $seconds, string $reason, string $alarm_id ): bool {
+		return $this->insert( $this->get_log_only_key( $user_id, $alarm_id ), $user_id, time() + max( 1, $seconds ), mb_substr( $reason, 0, SUSPENSION_REASON_MAX_LENGTH ), $alarm_id, 0, true );
+	}
+
+	/**
+	 * Insert a row, unless another one holds its key.
+	 *
+	 * @since 0.3.0
+	 * @param string $active_key  Unique key of the user's current suspension.
+	 * @param int    $user_id     User ID.
+	 * @param int    $expires_at  When it ends by itself.
+	 * @param string $reason      Why, already cut to length.
+	 * @param string $alarm_id    Alarm that tripped, or ''.
+	 * @param int    $created_by  User making it by hand, or 0.
+	 * @param bool   $is_log_only Whether nobody is really suspended.
+	 * @return bool Whether this request inserted it.
+	 */
+	private function insert( string $active_key, int $user_id, int $expires_at, string $reason, string $alarm_id, int $created_by, bool $is_log_only ): bool {
+		global $wpdb;
+
+		$now = time();
+
+		// An expired suspension keeps its key until the next one needs it.
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET active_key = NULL WHERE active_key = %s AND expires_at <= %d', $this->get_table_name(), $active_key, $now ) );
+
+		// IGNORE: of several parallel requests, one inserts and the rest affect no rows.
+		$inserted_count = $wpdb->query(
+			$wpdb->prepare(
+				'INSERT IGNORE INTO %i (user_id, active_key, started_at, expires_at, reason, alarm_id, created_by, is_log_only) VALUES (%d, %s, %d, %d, %s, %s, %d, %d)',
+				$this->get_table_name(),
+				$user_id,
+				$active_key,
+				$now,
+				$expires_at,
+				$reason,
+				$alarm_id,
+				$created_by,
+				(int) $is_log_only
+			)
+		);
+
+		return 1 === $inserted_count;
+	}
+
+	/**
+	 * Get when a user's last suspension ended. Their event counts start again from there.
+	 *
+	 * @since 0.3.0
+	 * @param int $user_id User ID.
+	 * @return int 0 when they have never been suspended.
+	 */
+	public function get_last_ended_at( int $user_id ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT MAX( IF( ended_at > 0, ended_at, expires_at ) ) FROM %i WHERE user_id = %d AND is_log_only = 0', $this->get_table_name(), $user_id )
+		);
+	}
+
+	/**
+	 * Get when the last suspension a log-only alarm would have made ends.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id  User ID.
+	 * @param string $alarm_id Alarm ID.
+	 * @return int 0 when there has been none.
+	 */
+	public function get_log_only_until( int $user_id, string $alarm_id ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT MAX( expires_at ) FROM %i WHERE user_id = %d AND alarm_id = %s AND is_log_only = 1', $this->get_table_name(), $user_id, $alarm_id )
+		);
+	}
+
+	/**
+	 * Count a user's automatic suspensions, for alarms that catch repeat offenders.
+	 *
+	 * Leaves out mistakes, and everything up to the last suspension the same alarm made.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id  User ID.
+	 * @param int    $after    Unix timestamp; earlier suspensions don't count.
+	 * @param string $alarm_id The alarm doing the counting.
+	 * @return int
+	 */
+	public function count_automatic_after( int $user_id, int $after, string $alarm_id ): int {
+		global $wpdb;
+
+		$last_id = (int) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT MAX( id ) FROM %i WHERE user_id = %d AND alarm_id = %s AND is_mistake = 0', $this->get_table_name(), $user_id, $alarm_id )
+		);
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i WHERE user_id = %d AND started_at > %d AND id > %d AND alarm_id <> '' AND is_mistake = 0 AND is_log_only = 0",
+				$this->get_table_name(),
+				$user_id,
+				$after,
+				$last_id
+			)
+		);
 	}
 
 	/**
@@ -227,7 +315,7 @@ class Suspensions {
 		return $this->create_from_rows(
 			$wpdb->get_results(
 				$wpdb->prepare(
-					'SELECT * FROM %i WHERE active_key IS NOT NULL AND expires_at > %d ORDER BY expires_at, id LIMIT %d',
+					'SELECT * FROM %i WHERE active_key IS NOT NULL AND is_log_only = 0 AND expires_at > %d ORDER BY expires_at, id LIMIT %d',
 					$this->get_table_name(),
 					time(),
 					$limit
@@ -282,6 +370,18 @@ class Suspensions {
 	}
 
 	/**
+	 * Get the active_key value of the suspension a log-only alarm would have made. Hashed to fit the column.
+	 *
+	 * @since 0.3.0
+	 * @param int    $user_id  User ID.
+	 * @param string $alarm_id Alarm ID.
+	 * @return string
+	 */
+	private function get_log_only_key( int $user_id, string $alarm_id ): string {
+		return md5( 'log:' . $user_id . ':' . $alarm_id );
+	}
+
+	/**
 	 * Build a list of suspensions from database rows.
 	 *
 	 * @since 0.2.0
@@ -310,7 +410,8 @@ class Suspensions {
 			(string) $row->alarm_id,
 			(int) $row->created_by,
 			(int) $row->ended_by,
-			(bool) (int) $row->is_mistake
+			(bool) (int) $row->is_mistake,
+			(bool) (int) $row->is_log_only
 		);
 	}
 }

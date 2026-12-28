@@ -26,9 +26,11 @@ const PLUGIN_NAME = 'Account Tripwire';
 const OPTION_MODE                     = 'acttrip_mode';
 const OPTION_SUSPENSION_PAGE_ID       = 'acttrip_suspension_page_id';
 const OPTION_ALERT_ADDRESSES          = 'acttrip_alert_addresses';
+const OPTION_ALARMS                   = 'acttrip_alarms';
 const OPTION_EVENT_RETENTION_DAYS     = 'acttrip_event_retention_days';
 const OPTION_DELETE_DATA_ON_UNINSTALL = 'acttrip_delete_data_on_uninstall';
 const OPTION_VERSION                  = 'acttrip_version';
+const OPTION_SEEDED_INTEGRATIONS      = 'acttrip_seeded_integrations';
 
 /**
  * Prefix shared by every option the plugin stores.
@@ -45,7 +47,8 @@ const OPTION_PREFIX = 'acttrip_';
  * @since 0.2.0
  */
 const TABLE_SUSPENSIONS = 'acttrip_suspensions';
-const TABLES            = array( TABLE_SUSPENSIONS );
+const TABLE_EVENTS      = 'acttrip_events';
+const TABLES            = array( TABLE_SUSPENSIONS, TABLE_EVENTS );
 
 /**
  * Suspensions: results of Suspensions::suspend(), limits, and the error code sent to scripts.
@@ -60,6 +63,43 @@ const SUSPENSION_REASON_MAX_LENGTH = 255;
 const SUSPENSION_HOURS_MIN         = 1;
 const SUSPENSION_HOURS_MAX         = 8760; // A year.
 const ERROR_CODE_SUSPENDED         = 'acttrip_suspended';
+
+/**
+ * Event types reported by the plugin itself, and what any event type must look like.
+ *
+ * @since 0.3.0
+ */
+const EVENT_ACCOUNT_SUSPENDED = 'account_suspended';
+const EVENT_COMMENT_ATTEMPTED = 'comment_attempted';
+const EVENT_TYPE_PATTERN      = '/^[a-z0-9_]{1,64}$/D';
+
+/**
+ * Entry in OPTION_SEEDED_INTEGRATIONS for the default alarms that belong to no integration.
+ *
+ * @since 0.3.0
+ */
+const SEED_ID_CORE = 'core';
+
+/**
+ * Alarm bounds. An alarm outside them is ignored. Times are in seconds.
+ *
+ * @since 0.3.0
+ */
+const ALARM_COUNT_MIN      = 1;
+const ALARM_COUNT_MAX      = 100000;
+const ALARM_WINDOW_MIN     = 1;
+const ALARM_WINDOW_MAX     = YEAR_IN_SECONDS;
+const ALARM_SUSPENSION_MIN = MINUTE_IN_SECONDS;
+const ALARM_SUSPENSION_MAX = YEAR_IN_SECONDS;
+
+/**
+ * Daily clean-up of old events.
+ *
+ * @since 0.3.0
+ */
+const CRON_CLEAN_UP        = 'acttrip_clean_up';
+const CLEAN_UP_BATCH_SIZE  = 5000;
+const CLEAN_UP_BATCHES_MAX = 200;
 
 /**
  * Shortcodes for the suspension page.

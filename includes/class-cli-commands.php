@@ -282,6 +282,46 @@ class CLI_Commands {
 	}
 
 	/**
+	 * List the alarms.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : Output format.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp acttrip alarms
+	 *
+	 * @since 0.3.0
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function alarms( array $args, array $assoc_args ): void {
+		$rows = array_map(
+			fn( Alarm $alarm ): array => array(
+				'id'         => $alarm->id,
+				'name'       => $alarm->name,
+				'event_type' => $alarm->event_type,
+				'count'      => $alarm->count,
+				'window'     => human_time_diff( 0, $alarm->window ),
+				'suspension' => human_time_diff( 0, $alarm->suspension ),
+				'mode'       => $alarm->mode,
+			),
+			array_values( Plugin::instance()->get_alarms() )
+		);
+
+		\WP_CLI\Utils\format_items( $assoc_args['format'], $rows, array( 'id', 'name', 'event_type', 'count', 'window', 'suspension', 'mode' ) );
+	}
+
+	/**
 	 * Get a user by ID, login or email address, or stop with an error.
 	 *
 	 * @since 0.2.0
@@ -349,7 +389,9 @@ class CLI_Commands {
 	private function describe( Suspension $suspension ): array {
 		$user = get_userdata( $suspension->user_id );
 
-		if ( $suspension->is_active() ) {
+		if ( $suspension->is_log_only ) {
+			$status = 'log only';
+		} elseif ( $suspension->is_active() ) {
 			$status = 'active';
 		} elseif ( $suspension->is_mistake ) {
 			$status = 'ended as a mistake';
