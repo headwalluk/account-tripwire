@@ -75,6 +75,9 @@ class Alarm_Monitor {
 						$this->announce( $user_id, $event_type, $trip, true );
 					}
 				}
+
+				// A parallel request may have suspended the user since the first check. That also resets the counts, so nothing trips here.
+				$suspension ??= $suspensions->get_active( $user_id );
 			}
 		}
 
@@ -93,7 +96,7 @@ class Alarm_Monitor {
 		$plugin         = Plugin::instance();
 		$suspensions    = $plugin->get_suspensions();
 		$is_log_only    = MODE_LOG_ONLY === $plugin->get_settings()->get_string( OPTION_MODE );
-		$last_ended_at  = $suspensions->get_last_ended_at( $user_id );
+		$reset_at       = $suspensions->get_counts_after( $user_id );
 		$now            = time();
 		$repeat_alarms  = array();
 		$tripped_alarms = array(
@@ -110,7 +113,7 @@ class Alarm_Monitor {
 				// Switched off, or counts something else.
 			} else {
 				// A log-only alarm stays quiet until the suspension it would have made is over.
-				$counts_after = MODE_LOG_ONLY === $mode ? max( $last_ended_at, $suspensions->get_log_only_until( $user_id, $alarm->id ) ) : $last_ended_at;
+				$counts_after = MODE_LOG_ONLY === $mode ? max( $reset_at, $suspensions->get_log_only_until( $user_id, $alarm->id ) ) : $reset_at;
 				$event_count  = $plugin->get_events()->count_after( $user_id, $event_type, max( $now - $alarm->window, $counts_after ) );
 
 				if ( $event_count >= $alarm->count ) {

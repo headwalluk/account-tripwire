@@ -62,6 +62,6 @@ class Suspensions_Tab {
 
 		$ended_count = Plugin::instance()->get_suspensions()->unsuspend_all( get_current_user_id(), '1' === get_posted_text( FIELD_IS_MISTAKE ) );
 
-		Plugin::instance()->get_admin_notices()->redirect( get_settings_url( TAB_SUSPENSIONS ), NOTICE_UNSUSPENDED, $ended_count );
+		Plugin::instance()->get_admin_notices()->redirect( get_settings_url( TAB_SUSPENSIONS ), false === $ended_count ? NOTICE_FAILED : NOTICE_UNSUSPENDED, (int) $ended_count );
 	}
 }

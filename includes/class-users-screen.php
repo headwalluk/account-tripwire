@@ -153,24 +153,35 @@ class Users_Screen {
 
 			$user_ids      = array_map( 'absint', (array) ( $_GET['users'] ?? array() ) );
 			$changed_count = 0;
+			$has_failed    = false;
 
 			foreach ( $user_ids as $user_id ) {
 				if ( ! $this->can_manage( $user_id ) ) {
 					continue;
 				}
 
-				if ( BULK_ACTION_SUSPEND === $action ) {
-					$changed_count += (int) $this->suspend( $user_id, DEFAULT_SUSPENSION_HOURS, '' );
+				$is_suspending = BULK_ACTION_SUSPEND === $action;
+				$is_changed    = $is_suspending ? $this->suspend( $user_id, DEFAULT_SUSPENSION_HOURS, '' ) : Plugin::instance()->get_suspensions()->unsuspend( $user_id, get_current_user_id() );
+
+				if ( $is_changed ) {
+					++$changed_count;
 				} else {
-					$changed_count += (int) Plugin::instance()->get_suspensions()->unsuspend( $user_id, get_current_user_id() );
+					$has_failed = $has_failed || NOTICE_FAILED === $this->explain_no_change( $user_id, $is_suspending );
 				}
 			}
 
-			$notice      = BULK_ACTION_SUSPEND === $action ? NOTICE_SUSPENDED : NOTICE_UNSUSPENDED;
+			if ( $has_failed ) {
+				$notice = NOTICE_FAILED;
+			} elseif ( 0 === $changed_count ) {
+				$notice = NOTICE_NOT_CHANGED;
+			} else {
+				$notice = BULK_ACTION_SUSPEND === $action ? NOTICE_SUSPENDED : NOTICE_UNSUSPENDED;
+			}
+
 			$referer     = wp_get_referer();
 			$return_path = false === $referer ? admin_url( 'users.php' ) : remove_query_arg( array( 'action', 'action2', 'users', '_wpnonce', '_wp_http_referer' ), $referer );
 
-			Plugin::instance()->get_admin_notices()->redirect( $return_path, 0 === $changed_count ? NOTICE_NOT_CHANGED : $notice, $changed_count );
+			Plugin::instance()->get_admin_notices()->redirect( $return_path, $notice, $changed_count );
 		}
 	}
 
@@ -198,6 +209,20 @@ class Users_Screen {
 		$result = Plugin::instance()->get_suspensions()->suspend( $user_id, $hours * HOUR_IN_SECONDS, $reason, '', get_current_user_id() );
 
 		return in_array( $result, array( SUSPEND_RESULT_CREATED, SUSPEND_RESULT_EXTENDED ), true );
+	}
+
+	/**
+	 * Tell a change that wasn't needed from one that failed.
+	 *
+	 * @since 0.5.2
+	 * @param int  $user_id       User who was to be changed.
+	 * @param bool $is_suspending Whether they were to be suspended, rather than unsuspended.
+	 * @return string NOTICE_NOT_CHANGED or NOTICE_FAILED.
+	 */
+	private function explain_no_change( int $user_id, bool $is_suspending ): string {
+		$is_suspended = Plugin::instance()->get_suspensions()->get_active( $user_id ) instanceof Suspension;
+
+		return $is_suspended === $is_suspending ? NOTICE_NOT_CHANGED : NOTICE_FAILED;
 	}
 
 	/**
@@ -252,8 +277,8 @@ class Users_Screen {
 		}
 
 		if ( BULK_ACTION_UNSUSPEND === $change ) {
-			$notice = NOTICE_UNSUSPENDED;
-			$count  = (int) Plugin::instance()->get_suspensions()->unsuspend( $user_id, get_current_user_id(), '1' === get_posted_text( FIELD_IS_MISTAKE ) );
+			$is_ended = Plugin::instance()->get_suspensions()->unsuspend( $user_id, get_current_user_id(), '1' === get_posted_text( FIELD_IS_MISTAKE ) );
+			$notice   = $is_ended ? NOTICE_UNSUSPENDED : $this->explain_no_change( $user_id, false );
 		} else {
 			$hours = filter_var(
 				get_posted_text( FIELD_HOURS ),
@@ -269,7 +294,7 @@ class Users_Screen {
 			if ( false === $hours ) {
 				$notice = NOTICE_INVALID_HOURS;
 			} else {
-				$notice = $this->suspend( $user_id, $hours, get_posted_text( FIELD_REASON ) ) ? NOTICE_SUSPENDED : NOTICE_NOT_CHANGED;
+				$notice = $this->suspend( $user_id, $hours, get_posted_text( FIELD_REASON ) ) ? NOTICE_SUSPENDED : $this->explain_no_change( $user_id, true );
 			}
 		}
 

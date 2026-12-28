@@ -95,7 +95,7 @@ class Alarm_Simulation {
 
 			foreach ( $this->event_alarms as $alarm ) {
 				if ( $alarm->event_type === $event_type ) {
-					$counts_after = max( $occurred_at - $alarm->window, $suspended_until );
+					$counts_after = max( $occurred_at - $alarm->window, $suspended_until - 1 );
 					$times        = $this->counted_times[ $user_id ][ $alarm->id ] ?? array();
 					$times[]      = $occurred_at;
 					$times        = array_values( array_filter( $times, fn( int $time ): bool => $time > $counts_after ) );

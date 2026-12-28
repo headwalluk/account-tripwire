@@ -128,10 +128,14 @@ class Events {
 		$batch       = 0;
 
 		do {
-			$deleted_count = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE occurred_at < %d LIMIT %d', $this->get_table_name(), $before, CLEAN_UP_BATCH_SIZE ) );
-			$total_count  += $deleted_count;
+			$deleted_count = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE occurred_at < %d LIMIT %d', $this->get_table_name(), $before, CLEAN_UP_BATCH_SIZE ) );
+			$total_count  += (int) $deleted_count;
 			++$batch;
 		} while ( CLEAN_UP_BATCH_SIZE === $deleted_count && $batch < CLEAN_UP_BATCHES_MAX );
+
+		if ( false === $deleted_count ) {
+			log_error( sprintf( 'Old events could not be deleted: %s', $wpdb->last_error ) );
+		}
 
 		return $total_count;
 	}
@@ -158,11 +162,17 @@ class Events {
 	 *
 	 * @since 0.3.0
 	 * @param mixed $user_id User ID.
-	 * @return int Number deleted.
+	 * @return int|false Number deleted, or false when the database refused.
 	 */
-	public function delete_for_user( mixed $user_id ): int {
+	public function delete_for_user( mixed $user_id ): int|false {
 		global $wpdb;
 
-		return is_numeric( $user_id ) && (int) $user_id > 0 ? (int) $wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) ) : 0;
+		$deleted_count = is_numeric( $user_id ) && (int) $user_id > 0 ? $wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) ) : 0;
+
+		if ( false === $deleted_count ) {
+			log_error( sprintf( 'The events of user %d could not be deleted: %s', (int) $user_id, $wpdb->last_error ) );
+		}
+
+		return $deleted_count;
 	}
 }

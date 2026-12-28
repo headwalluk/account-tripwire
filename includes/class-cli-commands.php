@@ -216,7 +216,13 @@ class CLI_Commands {
 		}
 
 		if ( $is_all ) {
-			\WP_CLI::success( $is_dry_run ? sprintf( 'Dry run: would end %d suspensions.', $suspensions->count_active() ) : sprintf( 'Ended %d suspensions.', $suspensions->unsuspend_all( 0, $is_mistake ) ) );
+			$ended_count = $is_dry_run ? $suspensions->count_active() : $suspensions->unsuspend_all( 0, $is_mistake );
+
+			if ( false === $ended_count ) {
+				\WP_CLI::error( 'The suspensions could not be ended. See the PHP error log.' );
+			}
+
+			\WP_CLI::success( sprintf( $is_dry_run ? 'Dry run: would end %d suspensions.' : 'Ended %d suspensions.', $ended_count ) );
 		} else {
 			$user = $this->get_user( $args[0] );
 

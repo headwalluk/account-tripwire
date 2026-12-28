@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-28
+
+### Fixed
+
+- Parallel requests in one burst could count as a repeat offence, and suspend a first offender for five days.
+- A request running in parallel with the one that suspended its user could still be processed.
+- Events in the same second as a suspension's expiry were not counted.
+- A personal data erasure that failed in the database was reported as complete.
+- Unsuspending users reported success when the database refused the change.
+
 ## [0.5.1] - 2026-12-28
 
 ### Changed

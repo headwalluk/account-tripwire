@@ -77,6 +77,7 @@ class Admin_Notices {
 			/* translators: %d is a number of users */
 			NOTICE_UNSUSPENDED   => sprintf( _n( '%d user is no longer suspended.', '%d users are no longer suspended.', $count, 'account-tripwire' ), $count ),
 			NOTICE_NOT_CHANGED   => __( 'Nothing was changed. You can\'t suspend yourself, and a suspension can\'t be made shorter.', 'account-tripwire' ),
+			NOTICE_FAILED        => __( 'A change could not be saved, because of a database error. Check who is suspended, then try again. The PHP error log has the details.', 'account-tripwire' ),
 			NOTICE_INVALID_HOURS => __( 'The user was not suspended, because the number of hours is not valid.', 'account-tripwire' ),
 			NOTICE_ALARM_SAVED   => __( 'Alarm saved.', 'account-tripwire' ),
 			NOTICE_ALARM_DELETED => __( 'Alarm deleted.', 'account-tripwire' ),

@@ -138,17 +138,35 @@ class Personal_Data {
 		$user          = is_string( $email_address ) ? get_user_by( 'email', $email_address ) : false;
 		$removed_count = 0;
 		$is_suspended  = false;
+		$messages      = array();
 
 		if ( $user instanceof \WP_User ) {
 			$is_suspended  = Plugin::instance()->get_suspensions()->get_active( $user->ID ) instanceof Suspension;
-			$removed_count = Plugin::instance()->get_events()->delete_for_user( $user->ID ) + Plugin::instance()->get_suspensions()->delete_ended( $user->ID );
+			$events        = Plugin::instance()->get_events()->delete_for_user( $user->ID );
+			$suspensions   = Plugin::instance()->get_suspensions()->delete_ended( $user->ID );
+			$removed_count = (int) $events + (int) $suspensions;
+
+			if ( $is_suspended ) {
+				/* translators: %s is the plugin name, Account Tripwire */
+				$messages[] = sprintf( __( '%s kept the record of this user\'s current suspension.', 'account-tripwire' ), PLUGIN_NAME );
+			}
+
+			if ( false === $events ) {
+				/* translators: %s is the plugin name, Account Tripwire */
+				$messages[] = sprintf( __( '%s could not erase this user\'s activity and IP addresses, because of a database error. Try again.', 'account-tripwire' ), PLUGIN_NAME );
+			}
+
+			if ( false === $suspensions ) {
+				/* translators: %s is the plugin name, Account Tripwire */
+				$messages[] = sprintf( __( '%s could not erase this user\'s past suspensions, because of a database error. Try again.', 'account-tripwire' ), PLUGIN_NAME );
+			}
 		}
 
 		return array(
 			'items_removed'  => $removed_count > 0,
-			'items_retained' => $is_suspended,
-			/* translators: %s is the plugin name, Account Tripwire */
-			'messages'       => $is_suspended ? array( sprintf( __( '%s kept the record of this user\'s current suspension.', 'account-tripwire' ), PLUGIN_NAME ) ) : array(),
+			'items_retained' => array() !== $messages,
+			'messages'       => $messages,
+			// Always true: false makes WordPress call again at once, without end if the database keeps refusing.
 			'done'           => true,
 		);
 	}

@@ -186,11 +186,12 @@ const QUERY_ARG_COUNT      = 'acttrip_count';
 const NOTICE_SUSPENDED     = 'suspended';
 const NOTICE_UNSUSPENDED   = 'unsuspended';
 const NOTICE_NOT_CHANGED   = 'not_changed';
+const NOTICE_FAILED        = 'failed';
 const NOTICE_INVALID_HOURS = 'invalid_hours';
 const NOTICE_ALARM_SAVED   = 'alarm_saved';
 const NOTICE_ALARM_DELETED = 'alarm_deleted';
 const NOTICE_ALARM_INVALID = 'alarm_invalid';
-const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID );
+const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_FAILED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID );
 
 /**
  * Shortest time between two alert emails, in seconds.

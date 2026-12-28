@@ -264,9 +264,9 @@ class Suspensions {
 	 * @since 0.5.0
 	 * @param int  $ended_by   User ending them, or 0.
 	 * @param bool $is_mistake Whether they were mistakes.
-	 * @return int Number ended.
+	 * @return int|false Number ended, or false when the database refused.
 	 */
-	public function unsuspend_all( int $ended_by = 0, bool $is_mistake = false ): int {
+	public function unsuspend_all( int $ended_by = 0, bool $is_mistake = false ): int|false {
 		global $wpdb;
 
 		$now         = time();
@@ -295,7 +295,7 @@ class Suspensions {
 			// Nobody was suspended.
 		}
 
-		return (int) $ended_count;
+		return $ended_count;
 	}
 
 	/**
@@ -303,33 +303,42 @@ class Suspensions {
 	 *
 	 * @since 0.5.0
 	 * @param int $user_id User ID.
-	 * @return int Number deleted.
+	 * @return int|false Number deleted, or false when the database refused.
 	 */
-	public function delete_ended( int $user_id ): int {
+	public function delete_ended( int $user_id ): int|false {
 		global $wpdb;
 
-		return (int) $wpdb->query(
+		$deleted_count = $wpdb->query(
 			$wpdb->prepare( 'DELETE FROM %i WHERE user_id = %d AND NOT ( active_key <=> %s AND expires_at > %d )', $this->get_table_name(), $user_id, $this->get_active_key( $user_id ), time() )
 		);
+
+		if ( false === $deleted_count ) {
+			log_error( sprintf( 'The past suspensions of user %d could not be deleted: %s', $user_id, $wpdb->last_error ) );
+		}
+
+		return $deleted_count;
 	}
 
 	/**
-	 * Get when a user's last suspension ended. Their event counts start again from there.
+	 * Get the last second whose events no longer count, because a suspension has ended since.
+	 *
+	 * Events count again from the second a suspension expires. After an early release they count from the
+	 * next second, because the same second can hold the events that led to it.
 	 *
 	 * @since 0.3.0
 	 * @param int $user_id User ID.
 	 * @return int 0 when they have never been suspended.
 	 */
-	public function get_last_ended_at( int $user_id ): int {
+	public function get_counts_after( int $user_id ): int {
 		global $wpdb;
 
 		return (int) $wpdb->get_var(
-			$wpdb->prepare( 'SELECT MAX( IF( ended_at > 0, ended_at, expires_at ) ) FROM %i WHERE user_id = %d AND is_log_only = 0', $this->get_table_name(), $user_id )
+			$wpdb->prepare( 'SELECT MAX( IF( ended_at > 0, ended_at, expires_at - 1 ) ) FROM %i WHERE user_id = %d AND is_log_only = 0', $this->get_table_name(), $user_id )
 		);
 	}
 
 	/**
-	 * Get when the last suspension a log-only alarm would have made ends.
+	 * Get the last second of the last suspension a log-only alarm would have made.
 	 *
 	 * @since 0.3.0
 	 * @param int    $user_id  User ID.
@@ -340,14 +349,15 @@ class Suspensions {
 		global $wpdb;
 
 		return (int) $wpdb->get_var(
-			$wpdb->prepare( 'SELECT MAX( expires_at ) FROM %i WHERE user_id = %d AND alarm_id = %s AND is_log_only = 1', $this->get_table_name(), $user_id, $alarm_id )
+			$wpdb->prepare( 'SELECT MAX( expires_at ) - 1 FROM %i WHERE user_id = %d AND alarm_id = %s AND is_log_only = 1', $this->get_table_name(), $user_id, $alarm_id )
 		);
 	}
 
 	/**
 	 * Count a user's automatic suspensions, for alarms that catch repeat offenders.
 	 *
-	 * Leaves out mistakes, and everything up to the last suspension the same alarm made.
+	 * Leaves out mistakes, and everything up to the last suspension the same alarm made. Leaves out the current
+	 * suspension too: a parallel request has just made it for the same offence.
 	 *
 	 * @since 0.3.0
 	 * @param int    $user_id  User ID.
@@ -358,17 +368,28 @@ class Suspensions {
 	public function count_automatic_after( int $user_id, int $after, string $alarm_id ): int {
 		global $wpdb;
 
-		$last_id = (int) $wpdb->get_var(
-			$wpdb->prepare( 'SELECT MAX( id ) FROM %i WHERE user_id = %d AND alarm_id = %s AND is_mistake = 0', $this->get_table_name(), $user_id, $alarm_id )
+		$active_key = $this->get_active_key( $user_id );
+		$now        = time();
+		$last_id    = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT MAX( id ) FROM %i WHERE user_id = %d AND alarm_id = %s AND is_mistake = 0 AND NOT ( active_key <=> %s AND expires_at > %d )',
+				$this->get_table_name(),
+				$user_id,
+				$alarm_id,
+				$active_key,
+				$now
+			)
 		);
 
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM %i WHERE user_id = %d AND started_at > %d AND id > %d AND alarm_id <> '' AND is_mistake = 0 AND is_log_only = 0",
+				"SELECT COUNT(*) FROM %i WHERE user_id = %d AND started_at > %d AND id > %d AND alarm_id <> '' AND is_mistake = 0 AND is_log_only = 0 AND NOT ( active_key <=> %s AND expires_at > %d )",
 				$this->get_table_name(),
 				$user_id,
 				$after,
-				$last_id
+				$last_id,
+				$active_key,
+				$now
 			)
 		);
 	}
@@ -469,8 +490,8 @@ class Suspensions {
 	public function delete_for_user( mixed $user_id ): void {
 		global $wpdb;
 
-		if ( is_numeric( $user_id ) && (int) $user_id > 0 ) {
-			$wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) );
+		if ( is_numeric( $user_id ) && (int) $user_id > 0 && false === $wpdb->delete( $this->get_table_name(), array( 'user_id' => (int) $user_id ), array( '%d' ) ) ) {
+			log_error( sprintf( 'The suspensions of deleted user %d could not be deleted: %s', (int) $user_id, $wpdb->last_error ) );
 		}
 	}
 
