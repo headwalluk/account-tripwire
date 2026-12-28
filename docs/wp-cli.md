@@ -10,6 +10,7 @@ Run `wp help acttrip <command>` for the full help on any command. Times are in t
 | [`wp acttrip unsuspend`](#unsuspend) | End one suspension, or all of them |
 | [`wp acttrip history`](#history) | Show past and current suspensions |
 | [`wp acttrip alarms`](#alarms) | List the alarms |
+| [`wp acttrip reset-alarms`](#reset-alarms) | Replace every alarm with the defaults |
 | [`wp acttrip scan`](#scan) | Try the alarms on past activity |
 
 A command that fails exits with a non-zero status, so scripts can check it.
@@ -81,6 +82,19 @@ wp acttrip alarms
 - `--format=<format>`: `table`, `csv` or `json`
 
 This includes alarms that are added or changed by custom code, which the settings page doesn't show. To change an alarm, use the settings page.
+
+## reset-alarms
+
+```bash
+wp acttrip reset-alarms --dry-run
+wp acttrip reset-alarms
+wp acttrip reset-alarms --yes
+```
+
+- `--dry-run`: show whether each alarm would be added, changed, deleted or kept, without doing it
+- `--yes`: don't ask for confirmation, for use in scripts
+
+This can't be undone. To keep a copy of your alarms first, run `wp option get acttrip_alarms --format=json > alarms.json`. See [Alarms](alarms.md#resetting-to-the-defaults).
 
 ## scan
 

@@ -82,6 +82,8 @@ class Admin_Notices {
 			NOTICE_ALARM_SAVED   => __( 'Alarm saved.', 'account-tripwire' ),
 			NOTICE_ALARM_DELETED => __( 'Alarm deleted.', 'account-tripwire' ),
 			NOTICE_ALARM_INVALID => __( 'The alarm was not saved, because one of its values is missing or out of range.', 'account-tripwire' ),
+			NOTICE_ALARMS_RESET  => __( 'All alarms have been reset to the defaults.', 'account-tripwire' ),
+			NOTICE_RESET_FAILED  => __( 'The alarms could not be reset, because of a database error. The PHP error log has the details.', 'account-tripwire' ),
 		);
 
 		return $messages[ $notice ] ?? '';

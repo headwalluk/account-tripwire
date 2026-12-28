@@ -41,7 +41,7 @@ Administrators are never suspended automatically, so you can't lock yourself out
 
 ## Updates
 
-New versions appear on the Plugins and Updates screens, like any other plugin's. They come from this plugin's GitHub releases. Updating never changes your alarms or settings.
+New versions appear on the Plugins and Updates screens, like any other plugin's. They come from this plugin's GitHub releases. Updating never changes your settings, or any alarm you have edited, added or deleted. It can add new default alarms, and improve those you haven't edited. See [Alarms](alarms.md#updates).
 
 ## Uninstall
 

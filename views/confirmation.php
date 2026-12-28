@@ -13,6 +13,7 @@
  * @var array  $fields      Hidden fields, keyed by name
  * @var string $cancel_url  Where to go instead
  * @var bool   $has_mistake Whether to offer "this was a mistake"
+ * @var bool   $is_danger   Whether the button is red
  */
 
 namespace Account_Tripwire;
@@ -38,7 +39,8 @@ if ( $has_mistake ) {
 }
 
 printf(
-	'<p class="submit"><button type="submit" class="button button-primary">%s</button> <a href="%s" class="button">%s</a></p></form>',
+	'<p class="submit"><button type="submit" class="button %s">%s</button> <a href="%s" class="button account-tripwire-cancel">%s</a></p></form>',
+	$is_danger ? 'account-tripwire-danger' : 'button-primary',
 	esc_html( $button_text ),
 	esc_url( $cancel_url ),
 	esc_html_x( 'Cancel', 'link: leave without changing anything', 'account-tripwire' )

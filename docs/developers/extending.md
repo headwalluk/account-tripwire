@@ -207,7 +207,8 @@ add_filter( 'acttrip_integrations', 'example_add_integration' );
 ```
 
 - **Choose a hook that runs before the slow work**, and only after the request has been verified. If the other plugin checks its nonce later, check the same nonce yourself first
-- **Never change the ID.** It records that the default alarms have been added, so a new ID would add them again
+- **Never change an alarm's ID.** A new ID is a new alarm, so sites would get it as well as the old one
+- **Return the same default alarms every time.** They are compared with the last ones the site was given. If you change one in an update, sites that haven't edited it get the new values
 - **Make default alarms cautious**, or start them in `log_only`. They will run on sites you have never seen
 
 To support `wp acttrip scan`, also implement `Account_Tripwire\Past_Events`. Its one method, `read_past_events( int $after, int $before ): \Iterator`, yields an array with `user_id`, `event_type` and `occurred_at` for each event, oldest first. Read a large table in parts, through an index.

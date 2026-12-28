@@ -62,7 +62,7 @@ class Comments_Integration implements Integration {
 				'count'      => 5,
 				'window'     => MINUTE_IN_SECONDS,
 				'suspension' => HOUR_IN_SECONDS,
-				'mode'       => MODE_SUSPEND,
+				'mode'       => MODE_LOG_ONLY,
 			),
 		);
 	}

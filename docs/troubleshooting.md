@@ -30,7 +30,7 @@ Without WP-CLI, rename the folder `wp-content/plugins/account-tripwire` over SFT
 
 ## Someone I expected to be suspended wasn't
 
-- Check that the plugin's mode is **Detect and suspend**, and the alarm's own mode is too
+- Check that the plugin's mode is **Detect and suspend**, and the alarm's own mode is **Suspend**. The comment alarm only logs by default
 - Administrators are never suspended automatically. Test with an ordinary account
 - Moderators aren't counted by the comment alarm
 - Look at the count again. An alarm set to 3 in 10 seconds needs all three within 10 seconds

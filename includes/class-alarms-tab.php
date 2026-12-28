@@ -12,14 +12,27 @@ namespace Account_Tripwire;
 defined( 'ABSPATH' ) || die();
 
 /**
- * The Alarms tab of the settings page: lists, adds, edits and deletes the stored alarms.
+ * The Alarms tab of the settings page: lists, adds, edits, deletes and resets the stored alarms.
  *
  * @since 0.5.0
  */
 class Alarms_Tab {
 
 	/**
-	 * Show the list, one alarm's form, or the question before deleting one.
+	 * Load the reset button's script and styles, on this tab only.
+	 *
+	 * @since 0.6.0
+	 * @param mixed $hook_suffix The current admin page.
+	 */
+	public function enqueue_assets( mixed $hook_suffix ): void {
+		if ( 'settings_page_' . SETTINGS_PAGE_SLUG === $hook_suffix && TAB_ALARMS === get_query_text( QUERY_ARG_TAB ) ) {
+			wp_enqueue_style( 'account-tripwire-alarms', ACTTRIP_URL . 'assets/admin/alarms.css', array(), ACTTRIP_VERSION );
+			wp_enqueue_script( 'account-tripwire-alarms', ACTTRIP_URL . 'assets/admin/alarms.js', array(), ACTTRIP_VERSION, true );
+		}
+	}
+
+	/**
+	 * Show the list, one alarm's form, or the question before deleting one or resetting them all.
 	 *
 	 * @since 0.5.0
 	 */
@@ -32,6 +45,8 @@ class Alarms_Tab {
 
 		if ( VIEW_DELETE === $view && null !== $alarm ) {
 			$this->render_delete_confirmation( $alarm_id, $alarm['name'] );
+		} elseif ( VIEW_RESET === $view ) {
+			$this->render_reset_confirmation();
 		} elseif ( VIEW_EDIT === $view && ( null !== $alarm || '' === $alarm_id ) ) {
 			$alarm ??= array(
 				'name'       => '',
@@ -67,6 +82,25 @@ class Alarms_Tab {
 		$fields      = array( QUERY_ARG_ALARM => $alarm_id );
 		$cancel_url  = get_settings_url( TAB_ALARMS );
 		$has_mistake = false;
+		$is_danger   = false;
+
+		require ACTTRIP_PATH . 'views/confirmation.php';
+	}
+
+	/**
+	 * Ask before resetting every alarm. Shown in a dialog, or as a page when the script hasn't run.
+	 *
+	 * @since 0.6.0
+	 */
+	public function render_reset_confirmation(): void {
+		$heading     = __( 'Reset all alarms to the defaults?', 'account-tripwire' );
+		$explanation = __( 'This deletes every alarm you have added, undoes your changes to the default alarms, and brings back any you have deleted. It can\'t be undone. Existing suspensions aren\'t affected.', 'account-tripwire' );
+		$button_text = __( 'Reset all alarms', 'account-tripwire' );
+		$action      = ACTION_RESET_ALARMS;
+		$fields      = array();
+		$cancel_url  = get_settings_url( TAB_ALARMS );
+		$has_mistake = false;
+		$is_danger   = true;
 
 		require ACTTRIP_PATH . 'views/confirmation.php';
 	}
@@ -126,5 +160,18 @@ class Alarms_Tab {
 		update_option( OPTION_ALARMS, $alarms, true );
 
 		Plugin::instance()->get_admin_notices()->redirect( get_settings_url( TAB_ALARMS ), NOTICE_ALARM_DELETED );
+	}
+
+	/**
+	 * Replace every alarm with the defaults.
+	 *
+	 * @since 0.6.0
+	 */
+	public function reset(): never {
+		verify_admin_action( ACTION_RESET_ALARMS );
+
+		$is_reset = Plugin::instance()->get_default_alarms()->reset();
+
+		Plugin::instance()->get_admin_notices()->redirect( get_settings_url( TAB_ALARMS ), $is_reset ? NOTICE_ALARMS_RESET : NOTICE_RESET_FAILED );
 	}
 }

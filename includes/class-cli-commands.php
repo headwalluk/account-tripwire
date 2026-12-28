@@ -319,6 +319,56 @@ class CLI_Commands {
 	}
 
 	/**
+	 * Replace every alarm with the defaults.
+	 *
+	 * Deletes the alarms you have added, undoes your changes to the default ones, and brings back any you
+	 * have deleted. Existing suspensions aren't affected.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--dry-run]
+	 * : Show what would happen to each alarm, without changing anything.
+	 *
+	 * [--yes]
+	 * : Don't ask for confirmation.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp acttrip reset-alarms --yes
+	 *     Success: All alarms have been reset to the defaults.
+	 *
+	 * @subcommand reset-alarms
+	 * @since 0.6.0
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function reset_alarms( array $args, array $assoc_args ): void {
+		$default_alarms = Plugin::instance()->get_default_alarms();
+
+		if ( $this->is_dry_run( $assoc_args ) ) {
+			$rows = array();
+
+			foreach ( $default_alarms->preview_reset() as $alarm_id => $effect ) {
+				$rows[] = array(
+					'id'     => $alarm_id,
+					'effect' => $effect,
+				);
+			}
+
+			\WP_CLI\Utils\format_items( 'table', $rows, array( 'id', 'effect' ) );
+			\WP_CLI::success( 'Dry run: nothing was changed.' );
+		} else {
+			\WP_CLI::confirm( 'Replace every alarm with the defaults?', $assoc_args );
+
+			if ( ! $default_alarms->reset() ) {
+				\WP_CLI::error( 'The alarms could not be reset. See the PHP error log.' );
+			}
+
+			\WP_CLI::success( 'All alarms have been reset to the defaults.' );
+		}
+	}
+
+	/**
 	 * Try the alarms against past activity, without suspending anyone.
 	 *
 	 * Reads what other plugins have stored, such as LearnDash's completed quizzes. That is a guide only:

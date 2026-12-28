@@ -59,7 +59,7 @@ class LearnDash_Integration implements Integration, Past_Events {
 			'learndash_quiz_burst'    => array(
 				'name'       => __( 'Quiz burst', 'account-tripwire' ),
 				'event_type' => EVENT_QUIZ_SUBMITTED,
-				'count'      => 3,
+				'count'      => 5,
 				'window'     => 10,
 				'suspension' => DAY_IN_SECONDS,
 				'mode'       => MODE_SUSPEND,
@@ -72,12 +72,20 @@ class LearnDash_Integration implements Integration, Past_Events {
 				'suspension' => DAY_IN_SECONDS,
 				'mode'       => MODE_SUSPEND,
 			),
+			'learndash_quiz_hour'     => array(
+				'name'       => __( 'Quiz hour', 'account-tripwire' ),
+				'event_type' => EVENT_QUIZ_SUBMITTED,
+				'count'      => 80,
+				'window'     => HOUR_IN_SECONDS,
+				'suspension' => DAY_IN_SECONDS,
+				'mode'       => MODE_SUSPEND,
+			),
 			'learndash_quiz_marathon' => array(
 				'name'       => __( 'Quiz marathon', 'account-tripwire' ),
 				'event_type' => EVENT_QUIZ_SUBMITTED,
-				'count'      => 150,
+				'count'      => 300,
 				'window'     => 12 * HOUR_IN_SECONDS,
-				'suspension' => 5 * DAY_IN_SECONDS,
+				'suspension' => DAY_IN_SECONDS,
 				'mode'       => MODE_SUSPEND,
 			),
 		);

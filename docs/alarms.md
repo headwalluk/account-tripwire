@@ -6,15 +6,34 @@ Manage them in **Settings → Account Tripwire → Alarms**.
 
 ## The default alarms
 
-| Alarm | Trips at | Suspends for |
-|---|---|---|
-| Quiz burst | 3 quizzes submitted within 10 seconds | 1 day |
-| Quiz run | 25 quizzes submitted within 10 minutes | 1 day |
-| Quiz marathon | 150 quizzes submitted within 12 hours | 5 days |
-| Comment burst | 5 attempts to comment within 1 minute | 1 hour |
-| Repeat offender | 2 automatic suspensions within 30 days | 5 days |
+| Alarm | Trips at | Suspends for | Mode |
+|---|---|---|---|
+| Quiz burst | 5 quizzes submitted within 10 seconds | 1 day | Suspend |
+| Quiz run | 25 quizzes submitted within 10 minutes | 1 day | Suspend |
+| Quiz hour | 80 quizzes submitted within 1 hour | 1 day | Suspend |
+| Quiz marathon | 300 quizzes submitted within 12 hours | 1 day | Suspend |
+| Comment burst | 5 attempts to comment within 1 minute | 1 hour | Log only |
+| Repeat offender | 2 automatic suspensions within 30 days | 5 days | Suspend |
 
-The quiz alarms are added the first time LearnDash is active. The defaults are added once only: if you change, switch off or delete one, updates never put it back.
+The quiz alarms are added the first time LearnDash is active.
+
+### Updates
+
+A plugin update can add new default alarms and improve the existing ones. It never touches your own work:
+
+- **An alarm you have edited or switched off** stays as you left it. Renaming one doesn't count as editing it: it keeps your name and still gets new limits
+- **An alarm you have deleted** stays deleted
+- **An alarm you have added** is never changed
+
+The [changelog](../CHANGELOG.md) lists every change to the defaults.
+
+### Resetting to the defaults
+
+**Reset all alarms to defaults**, below the list, replaces every alarm with the current defaults. It deletes the alarms you have added, undoes your changes, and brings back defaults you have deleted. You are asked to confirm, because it can't be undone. Existing suspensions aren't affected.
+
+With WP-CLI, `wp acttrip reset-alarms --dry-run` shows what it would do to each alarm first.
+
+If LearnDash is inactive at the time, its alarms are removed, and the defaults are added again when it is next active.
 
 ## Fields
 
@@ -23,7 +42,7 @@ The quiz alarms are added the first time LearnDash is active. The defaults are a
 - **Trip when the count reaches:** the alarm trips *on* this number. To allow one and stop the second, enter 2
 - **Within:** the time in which the count must be reached
 - **Suspend for:** from one minute to a year
-- **Mode:** Detect and suspend, Log only or Off. Log only is a good way to try a new alarm: the history shows who it would have suspended
+- **Mode:** Suspend, Log only or Off. Log only is a good way to try a new alarm: the history shows who it would have suspended
 
 One kind of activity can have several alarms. If several trip together, the longest suspension applies.
 

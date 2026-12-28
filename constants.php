@@ -30,7 +30,7 @@ const OPTION_ALARMS                   = 'acttrip_alarms';
 const OPTION_EVENT_RETENTION_DAYS     = 'acttrip_event_retention_days';
 const OPTION_DELETE_DATA_ON_UNINSTALL = 'acttrip_delete_data_on_uninstall';
 const OPTION_VERSION                  = 'acttrip_version';
-const OPTION_SEEDED_INTEGRATIONS      = 'acttrip_seeded_integrations';
+const OPTION_DEFAULT_ALARMS           = 'acttrip_default_alarms';
 const OPTION_LAST_ALERT_AT            = 'acttrip_last_alert_at';
 
 /**
@@ -74,13 +74,6 @@ const EVENT_ACCOUNT_SUSPENDED = 'account_suspended';
 const EVENT_COMMENT_ATTEMPTED = 'comment_attempted';
 const EVENT_QUIZ_SUBMITTED    = 'quiz_submitted';
 const EVENT_TYPE_PATTERN      = '/^[a-z0-9_]{1,64}$/D';
-
-/**
- * Entry in OPTION_SEEDED_INTEGRATIONS for the default alarms that belong to no integration.
- *
- * @since 0.3.0
- */
-const SEED_ID_CORE = 'core';
 
 /**
  * Alarm bounds. An alarm outside them is ignored. Times are in seconds.
@@ -148,6 +141,7 @@ const QUERY_ARG_PAGE     = 'paged';
 const VIEW_EDIT          = 'edit';
 const VIEW_DELETE        = 'delete';
 const VIEW_UNSUSPEND_ALL = 'unsuspend-all';
+const VIEW_RESET         = 'reset';
 
 /**
  * Admin actions sent to admin-post.php. Each is also the name of its own nonce.
@@ -156,6 +150,7 @@ const VIEW_UNSUSPEND_ALL = 'unsuspend-all';
  */
 const ACTION_SAVE_ALARM    = 'acttrip_save_alarm';
 const ACTION_DELETE_ALARM  = 'acttrip_delete_alarm';
+const ACTION_RESET_ALARMS  = 'acttrip_reset_alarms';
 const ACTION_UNSUSPEND_ALL = 'acttrip_unsuspend_all';
 const ACTION_CHANGE_USER   = 'acttrip_change_user';
 
@@ -191,7 +186,9 @@ const NOTICE_INVALID_HOURS = 'invalid_hours';
 const NOTICE_ALARM_SAVED   = 'alarm_saved';
 const NOTICE_ALARM_DELETED = 'alarm_deleted';
 const NOTICE_ALARM_INVALID = 'alarm_invalid';
-const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_FAILED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID );
+const NOTICE_ALARMS_RESET  = 'alarms_reset';
+const NOTICE_RESET_FAILED  = 'reset_failed';
+const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_FAILED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID, NOTICE_RESET_FAILED );
 
 /**
  * Shortest time between two alert emails, in seconds.

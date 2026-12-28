@@ -123,6 +123,14 @@ class Plugin {
 	private ?Users_Screen $users_screen = null;
 
 	/**
+	 * Default alarms; created on first use by get_default_alarms().
+	 *
+	 * @since 0.6.0
+	 * @var ?Default_Alarms
+	 */
+	private ?Default_Alarms $default_alarms = null;
+
+	/**
 	 * Integrations whose plugin or feature is active, keyed by ID; empty until init.
 	 *
 	 * @since 0.3.0
@@ -310,6 +318,20 @@ class Plugin {
 		}
 
 		return $this->users_screen;
+	}
+
+	/**
+	 * Get the default alarms, creating the object on first use.
+	 *
+	 * @since 0.6.0
+	 * @return Default_Alarms
+	 */
+	public function get_default_alarms(): Default_Alarms {
+		if ( null === $this->default_alarms ) {
+			$this->default_alarms = new Default_Alarms();
+		}
+
+		return $this->default_alarms;
 	}
 
 	/**
@@ -502,6 +524,8 @@ class Plugin {
 		// Settings page tabs.
 		add_action( 'admin_post_' . ACTION_SAVE_ALARM, array( $this->get_alarms_tab(), 'save' ) );
 		add_action( 'admin_post_' . ACTION_DELETE_ALARM, array( $this->get_alarms_tab(), 'delete' ) );
+		add_action( 'admin_post_' . ACTION_RESET_ALARMS, array( $this->get_alarms_tab(), 'reset' ) );
+		add_action( 'admin_enqueue_scripts', array( $this->get_alarms_tab(), 'enqueue_assets' ) );
 		add_action( 'admin_post_' . ACTION_UNSUSPEND_ALL, array( $this->get_suspensions_tab(), 'unsuspend_all' ) );
 
 		// Users screen.
@@ -544,53 +568,10 @@ class Plugin {
 			}
 		}
 
-		$this->add_default_alarms();
+		$this->get_default_alarms()->update();
 
 		if ( false === wp_next_scheduled( CRON_CLEAN_UP ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', CRON_CLEAN_UP );
 		}
-	}
-
-	/**
-	 * Add the default alarms of each integration seen for the first time.
-	 *
-	 * Each is added once only, so an alarm the operator deletes never comes back.
-	 *
-	 * @since 0.3.0
-	 */
-	private function add_default_alarms(): void {
-		$stored     = get_option( OPTION_SEEDED_INTEGRATIONS, array() );
-		$seeded     = is_array( $stored ) ? $stored : array();
-		$new_alarms = array();
-		$new_ids    = array_diff( array_merge( array( SEED_ID_CORE ), array_keys( $this->integrations ) ), $seeded );
-
-		foreach ( $new_ids as $integration_id ) {
-			$new_alarms += SEED_ID_CORE === $integration_id ? $this->get_core_alarms() : $this->integrations[ $integration_id ]->get_default_alarms();
-		}
-
-		if ( array() !== $new_ids ) {
-			// Union keeps an alarm that is already stored under the same ID.
-			update_option( OPTION_ALARMS, $this->get_settings()->get_array( OPTION_ALARMS ) + $new_alarms, true );
-			update_option( OPTION_SEEDED_INTEGRATIONS, array_values( array_merge( $seeded, $new_ids ) ), true );
-		}
-	}
-
-	/**
-	 * Get the default alarms that belong to no integration.
-	 *
-	 * @since 0.3.0
-	 * @return array<string,array{name: string, event_type: string, count: int, window: int, suspension: int, mode: string}>
-	 */
-	private function get_core_alarms(): array {
-		return array(
-			'repeat_offender' => array(
-				'name'       => __( 'Repeat offender', 'account-tripwire' ),
-				'event_type' => EVENT_ACCOUNT_SUSPENDED,
-				'count'      => 2,
-				'window'     => 30 * DAY_IN_SECONDS,
-				'suspension' => 5 * DAY_IN_SECONDS,
-				'mode'       => MODE_SUSPEND,
-			),
-		);
 	}
 }

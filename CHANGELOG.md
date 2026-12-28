@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+### Added
+
+- Updates now add new default alarms, and refresh the default alarms that you haven't edited. Alarms you have edited or deleted stay as you left them.
+- "Reset all alarms to defaults" on the Alarms tab, and `wp acttrip reset-alarms`.
+- The "Quiz hour" alarm: 80 LearnDash quizzes within an hour suspend a user for a day.
+
+### Changed
+
+- Quiz burst now trips at 5 quizzes within 10 seconds, not 3.
+- Quiz marathon now trips at 300 quizzes within 12 hours, not 150, and suspends for 1 day, not 5.
+- Comment burst only logs by default.
+
 ## [0.5.3] - 2026-12-28
 
 ### Added

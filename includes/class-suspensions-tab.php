@@ -36,6 +36,7 @@ class Suspensions_Tab {
 			$fields      = array();
 			$cancel_url  = get_settings_url( TAB_SUSPENSIONS );
 			$has_mistake = true;
+			$is_danger   = false;
 
 			require ACTTRIP_PATH . 'views/confirmation.php';
 		} else {

@@ -50,8 +50,9 @@ only what is specific to Account Tripwire.
   window, whichever is longer
 - When any suspension ends, that user's counts start again. Alarms that count `account_suspended` read the
   suspensions table instead, and keep their own count
-- `acttrip_seeded_integrations`: which integrations' default alarms have been added. Never add a default
-  alarm to an integration that is already listed
+- `acttrip_default_alarms`: the last shipped values of each default alarm, so that updates can refresh the
+  unedited ones (`includes/class-default-alarms.php`). Never change a default alarm's ID. Release a new one
+  as `log_only` first
 - `Plugin::check_version()` runs `dbDelta` whenever the stored version differs, so bump the version with any
   schema change
 

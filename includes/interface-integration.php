@@ -46,7 +46,9 @@ interface Integration {
 	public function get_event_types(): array;
 
 	/**
-	 * Get the alarms to add the first time the integration is available, keyed by alarm ID.
+	 * Get the default alarms, keyed by alarm ID. Never change an ID, and always return the same values.
+	 *
+	 * Each is added once. When its values change here, sites that haven't edited it get the new ones.
 	 *
 	 * @since 0.3.0
 	 * @return array<string,array{name: string, event_type: string, count: int, window: int, suspension: int, mode: string}>

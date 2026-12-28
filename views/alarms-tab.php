@@ -80,3 +80,13 @@ foreach ( $alarms as $acttrip_alarm_id => $acttrip_alarm ) {
 }
 
 echo '</tbody></table>';
+
+printf(
+	'<p class="account-tripwire-reset"><a href="%s" class="button account-tripwire-danger account-tripwire-open-dialog">%s</a></p>',
+	esc_url( add_query_arg( QUERY_ARG_VIEW, VIEW_RESET, get_settings_url( TAB_ALARMS ) ) ),
+	esc_html__( 'Reset all alarms to defaults', 'account-tripwire' )
+);
+
+printf( '<dialog class="account-tripwire-dialog" aria-label="%s">', esc_attr__( 'Reset all alarms to the defaults?', 'account-tripwire' ) );
+Plugin::instance()->get_alarms_tab()->render_reset_confirmation();
+echo '</dialog>';

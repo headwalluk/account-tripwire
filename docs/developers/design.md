@@ -71,7 +71,20 @@ The hook is `check_comment_flood` at priority 5, ahead of WordPress's own check.
 
 ## Default alarms
 
-Each integration's defaults are added once, and the integration is then recorded as done. Never add a default alarm to an integration that has already been released: existing sites wouldn't get it, and an update should never start suspending people for something new.
+The `acttrip_default_alarms` option records the last shipped values of each default alarm a site has been given. On each request they are compared with the shipped ones, and anything new is applied:
+
+| Recorded | Stored | Result |
+|---|---|---|
+| No | No | New: added |
+| Yes | Matches the record | Not edited: gets the new values, and keeps its name |
+| Yes | Differs | Edited: left alone |
+| Yes | No | Deleted: stays deleted |
+
+Names aren't compared, because they are stored in whichever language was in use at the time.
+
+**Release a new default alarm in `log_only` first.** It reaches existing sites, and an update shouldn't start suspending people for something new without evidence from real use. A later release can change it to `suspend`, which reaches every site that hasn't edited it.
+
+Resetting replaces the record as well as the alarms, so that deleted defaults come back.
 
 ## Not included
 
