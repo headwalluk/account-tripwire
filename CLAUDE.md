@@ -8,7 +8,8 @@ only what is specific to Account Tripwire.
 
 - **Namespace:** `Account_Tripwire` · **Text domain:** `account-tripwire` · **Prefixes:** `acttrip_`, `ACTTRIP_`
 - **PHP / WordPress floor:** 8.2 / 7.2
-- **Status:** in development, before 1.0.0. If `dev-notes/00-handoff.md` exists, read it for background
+- **Translations:** `en_GB` only for now. More languages are planned for about 1.3.0, once the alarms have proved themselves
+- **Background:** `dev-notes/00-handoff.md`, if it exists
 - **Project tracking:** HISP Projects, project 57. Use the `hisp-projects` skill, and read the bundle
   at the start of a session. Its `10-requirements` page is the specification
 - **Design:** `docs/developers/design.md` gives the reasons behind the code. Update it, and the operator pages in `docs/`, with any

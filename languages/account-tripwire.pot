@@ -1,0 +1,958 @@
+# Copyright (C) 2026 Paul Faulkner
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-28T20:16:52+00:00\n"
+"Project-Id-Version: Account Tripwire 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/account-tripwire\n"
+"X-Domain: account-tripwire\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: account-tripwire.php:3
+msgid "Account Tripwire"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: account-tripwire.php:4
+msgid "https://headwall-hosting.com/plugins/account-tripwire/"
+msgstr ""
+
+#. Description of the plugin
+#: account-tripwire.php:5
+msgid "Suspends a user account for a set time when it behaves like a script."
+msgstr ""
+
+#. Author of the plugin
+#: account-tripwire.php:9
+msgid "Paul Faulkner"
+msgstr ""
+
+#. Author URI of the plugin
+#: account-tripwire.php:10
+msgid "https://headwall-hosting.com/a-web-guys-blog/"
+msgstr ""
+
+#: functions-private.php:129
+msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+#: functions-private.php:167
+msgctxt "unit of time in a drop-down"
+msgid "days"
+msgstr ""
+
+#: functions-private.php:168
+msgctxt "unit of time in a drop-down"
+msgid "hours"
+msgstr ""
+
+#: functions-private.php:169
+msgctxt "unit of time in a drop-down"
+msgid "minutes"
+msgstr ""
+
+#: functions-private.php:170
+msgctxt "unit of time in a drop-down"
+msgid "seconds"
+msgstr ""
+
+#. translators: %d is a number of days
+#: functions-private.php:227
+#, php-format
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d is a number of hours
+#: functions-private.php:230
+#, php-format
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d is a number of minutes
+#: functions-private.php:233
+#, php-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d is a number of seconds
+#: functions-private.php:236
+#, php-format
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: functions-private.php:271
+msgctxt "alarm mode"
+msgid "Suspend"
+msgstr ""
+
+#: functions-private.php:272
+msgctxt "alarm mode"
+msgid "Log only"
+msgstr ""
+
+#: functions-private.php:273
+msgctxt "alarm mode"
+msgid "Off"
+msgstr ""
+
+#. translators: %s is the technical name of an activity
+#: functions-private.php:290
+#, php-format
+msgid "%s (not registered)"
+msgstr ""
+
+#: functions-private.php:305
+msgctxt "suspension status"
+msgid "Logged only, not suspended"
+msgstr ""
+
+#: functions-private.php:306
+msgctxt "suspension status"
+msgid "Suspended"
+msgstr ""
+
+#: functions-private.php:307
+msgctxt "suspension status"
+msgid "Ended early, as a mistake"
+msgstr ""
+
+#: functions-private.php:308
+msgctxt "suspension status"
+msgid "Ended early"
+msgstr ""
+
+#: functions-private.php:309
+msgctxt "suspension status"
+msgid "Expired"
+msgstr ""
+
+#. translators: %s is a username
+#: functions-private.php:329
+#, php-format
+msgid "By %s."
+msgstr ""
+
+#: functions-private.php:331
+msgid "By hand."
+msgstr ""
+
+#: includes/class-abilities.php:44
+msgid "Read-only queries about suspended users, and the activity that led to it."
+msgstr ""
+
+#: includes/class-abilities.php:63
+msgid "Get the suspension status of the site"
+msgstr ""
+
+#: includes/class-abilities.php:64
+msgid "Returns how many users are suspended now, how many suspensions the alarms have made recently, the plugin's mode and its alarms. In the mode \"log_only\" alarms suspend nobody. In the mode \"off\" nothing is recorded and suspensions are not enforced."
+msgstr ""
+
+#: includes/class-abilities.php:73
+msgid "List suspensions"
+msgstr ""
+
+#: includes/class-abilities.php:74
+msgid "Lists suspensions, newest first, with the reason for each. By default it lists the users who are suspended now. It can also list past ones, and alarms that only logged."
+msgstr ""
+
+#: includes/class-abilities.php:81
+msgid "\"current\" for users suspended now, \"log_only\" for alarms that tripped without suspending anyone, or \"all\" for the whole history."
+msgstr ""
+
+#: includes/class-abilities.php:84
+msgid "Only suspensions that started in this many days. Leave out for any time."
+msgstr ""
+
+#: includes/class-abilities.php:97
+msgid "How many matched, before limit and offset."
+msgstr ""
+
+#: includes/class-abilities.php:112
+msgid "List the worst offenders"
+msgstr ""
+
+#: includes/class-abilities.php:113
+msgid "Ranks users by how often alarms have suspended them, worst first, then by how often alarms have only logged them. Includes each user's most recent IP address. Suspensions made by hand, and those ended as a mistake, are not counted."
+msgstr ""
+
+#: includes/class-abilities.php:116
+msgid "How many days to look back."
+msgstr ""
+
+#: includes/class-abilities.php:125
+msgid "How many users tripped an alarm, before the limit."
+msgstr ""
+
+#: includes/class-abilities.php:140
+msgid "Get a user's activity"
+msgstr ""
+
+#: includes/class-abilities.php:141
+msgid "Returns whether a user is suspended, how often each kind of activity has been recorded, the IP addresses they used, and their latest events. Only the activity that alarms can count is recorded, and old events are deleted, so no events does not mean that the user was inactive. Administrators are not recorded."
+msgstr ""
+
+#: includes/class-abilities.php:145
+msgid "Most events to return, newest first."
+msgstr ""
+
+#: includes/class-abilities.php:459
+msgid "There is no user with that ID, username or email address."
+msgstr ""
+
+#: includes/class-abilities.php:471
+msgid "The database could not be read, so there is no answer."
+msgstr ""
+
+#: includes/class-abilities.php:517
+msgid "The user: an ID, username or email address."
+msgstr ""
+
+#: includes/class-abilities.php:598
+msgid "How many users are suspended now."
+msgstr ""
+
+#: includes/class-abilities.php:602
+msgid "What the alarms have done in the last 1, 7 and 30 days. Suspensions made by hand, and those ended as a mistake, are not counted."
+msgstr ""
+
+#: includes/class-abilities.php:646
+msgid "When it was ended early."
+msgstr ""
+
+#: includes/class-abilities.php:649
+msgid "The alarm that made it, or null when it was made by hand."
+msgstr ""
+
+#: includes/class-abilities.php:671
+msgid "The address of their latest recorded event, or null when none is left."
+msgstr ""
+
+#: includes/class-abilities.php:700
+msgid "Addresses used, latest first."
+msgstr ""
+
+#. translators: %d is a number of users
+#: includes/class-admin-notices.php:76
+#, php-format
+msgid "%d user suspended."
+msgid_plural "%d users suspended."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d is a number of users
+#: includes/class-admin-notices.php:78
+#, php-format
+msgid "%d user is no longer suspended."
+msgid_plural "%d users are no longer suspended."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-admin-notices.php:79
+msgid "Nothing was changed. You can't suspend yourself, and a suspension can't be made shorter."
+msgstr ""
+
+#: includes/class-admin-notices.php:80
+msgid "A change could not be saved, because of a database error. Check who is suspended, then try again. The PHP error log has the details."
+msgstr ""
+
+#: includes/class-admin-notices.php:81
+msgid "The user was not suspended, because the number of hours is not valid."
+msgstr ""
+
+#: includes/class-admin-notices.php:82
+msgid "Alarm saved."
+msgstr ""
+
+#: includes/class-admin-notices.php:83
+msgid "Alarm deleted."
+msgstr ""
+
+#: includes/class-admin-notices.php:84
+msgid "The alarm was not saved, because one of its values is missing or out of range."
+msgstr ""
+
+#: includes/class-admin-notices.php:85
+msgid "All alarms have been reset to the defaults."
+msgstr ""
+
+#: includes/class-admin-notices.php:86
+msgid "The alarms could not be reset, because of a database error. The PHP error log has the details."
+msgstr ""
+
+#. translators: 1: alarm name, 2: number of events, 3: length of time, such as "10 seconds"
+#: includes/class-alarm-monitor.php:225
+#, php-format
+msgid "%1$s: %2$d within %3$s"
+msgstr ""
+
+#. translators: %s is an alarm's name
+#: includes/class-alarms-tab.php:78
+#, php-format
+msgid "Delete the alarm \"%s\"?"
+msgstr ""
+
+#: includes/class-alarms-tab.php:79
+msgid "It won't come back when the plugin is updated. To stop it for now, set its mode to Off instead. Existing suspensions aren't affected."
+msgstr ""
+
+#: includes/class-alarms-tab.php:80
+#: views/alarms-tab.php:78
+msgctxt "button: delete an alarm"
+msgid "Delete"
+msgstr ""
+
+#: includes/class-alarms-tab.php:96
+#: views/alarms-tab.php:90
+msgid "Reset all alarms to the defaults?"
+msgstr ""
+
+#: includes/class-alarms-tab.php:97
+msgid "This deletes every alarm you have added, undoes your changes to the default alarms, and brings back any you have deleted. It can't be undone. Existing suspensions aren't affected."
+msgstr ""
+
+#: includes/class-alarms-tab.php:98
+msgid "Reset all alarms"
+msgstr ""
+
+#. translators: 1: site name, 2: username
+#: includes/class-alerts.php:75
+#, php-format
+msgid "[%1$s] Alarm tripped by %2$s"
+msgstr ""
+
+#. translators: 1: username, 2: time and date
+#: includes/class-alerts.php:77
+#, php-format
+msgid "%1$s has tripped an alarm. Nobody was suspended, because the alarm only logs. Otherwise they would have been suspended until %2$s."
+msgstr ""
+
+#. translators: 1: site name, 2: username
+#: includes/class-alerts.php:80
+#, php-format
+msgid "[%1$s] %2$s has been suspended"
+msgstr ""
+
+#. translators: 1: username, 2: time and date
+#: includes/class-alerts.php:82
+#, php-format
+msgid "%1$s has been suspended until %2$s."
+msgstr ""
+
+#. translators: %s says which alarm tripped, and how
+#: includes/class-alerts.php:92
+#, php-format
+msgid "Reason: %s"
+msgstr ""
+
+#. translators: %s is a URL
+#: includes/class-alerts.php:94
+#, php-format
+msgid "View or change this user: %s"
+msgstr ""
+
+#. translators: %d is a number of users
+#: includes/class-alerts.php:96
+#, php-format
+msgid "%d user is suspended at the moment."
+msgid_plural "%d users are suspended at the moment."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s is a URL
+#: includes/class-alerts.php:98
+#, php-format
+msgid "See the latest suspensions: %s"
+msgstr ""
+
+#: includes/class-alerts.php:99
+msgid "You won't be emailed again for an hour, even if more alarms trip."
+msgstr ""
+
+#: includes/class-comments-integration.php:48
+msgid "Comment attempted"
+msgstr ""
+
+#: includes/class-comments-integration.php:60
+msgid "Comment burst"
+msgstr ""
+
+#: includes/class-default-alarms.php:165
+msgid "Repeat offender"
+msgstr ""
+
+#: includes/class-learndash-integration.php:48
+msgid "LearnDash quiz submitted"
+msgstr ""
+
+#: includes/class-learndash-integration.php:60
+msgid "Quiz burst"
+msgstr ""
+
+#: includes/class-learndash-integration.php:68
+msgid "Quiz run"
+msgstr ""
+
+#: includes/class-learndash-integration.php:76
+msgid "Quiz hour"
+msgstr ""
+
+#: includes/class-learndash-integration.php:84
+msgid "Quiz marathon"
+msgstr ""
+
+#: includes/class-personal-data.php:78
+msgid "Status"
+msgstr ""
+
+#: includes/class-personal-data.php:79
+msgid "Started"
+msgstr ""
+
+#: includes/class-personal-data.php:80
+msgid "Ends"
+msgstr ""
+
+#: includes/class-personal-data.php:81
+msgid "Reason"
+msgstr ""
+
+#: includes/class-personal-data.php:90
+msgid "Activity"
+msgstr ""
+
+#: includes/class-personal-data.php:91
+msgid "Time"
+msgstr ""
+
+#: includes/class-personal-data.php:92
+msgid "IP address"
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: includes/class-personal-data.php:151
+#, php-format
+msgid "%s kept the record of this user's current suspension."
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: includes/class-personal-data.php:156
+#, php-format
+msgid "%s could not erase this user's activity and IP addresses, because of a database error. Try again."
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: includes/class-personal-data.php:161
+#, php-format
+msgid "%s could not erase this user's past suspensions, because of a database error. Try again."
+msgstr ""
+
+#: includes/class-personal-data.php:180
+msgid "To protect this site, we record when logged-in users do certain things, such as submitting a quiz or a comment, together with their IP address. If someone does them unusually fast, their account may be suspended automatically for a time. These records are deleted regularly. We keep a history of suspensions."
+msgstr ""
+
+#: includes/class-plugin.php:405
+msgid "Account suspended automatically"
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: includes/class-settings.php:375
+#, php-format
+msgid "%s Settings"
+msgstr ""
+
+#: includes/class-settings.php:398
+msgctxt "plugin action link"
+msgid "Settings"
+msgstr ""
+
+#: includes/class-settings.php:469
+msgid "The alert addresses were not changed, because one of them is not a valid email address."
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: includes/class-settings.php:511
+#, php-format
+msgid "%s is off."
+msgstr ""
+
+#: includes/class-settings.php:512
+msgid "It is not watching for unusual activity, and suspended users can use the site."
+msgstr ""
+
+#: includes/class-settings.php:514
+msgid "Change the mode"
+msgstr ""
+
+#: includes/class-settings.php:530
+msgctxt "settings page tab"
+msgid "Settings"
+msgstr ""
+
+#: includes/class-settings.php:531
+msgctxt "settings page tab"
+msgid "Alarms"
+msgstr ""
+
+#: includes/class-settings.php:532
+msgctxt "settings page tab: suspended accounts"
+msgid "Suspensions"
+msgstr ""
+
+#. translators: 1: time, 2: date
+#: includes/class-suspension-page.php:57
+#, php-format
+msgctxt "time and date"
+msgid "%1$s on %2$s"
+msgstr ""
+
+#. translators: %s: time and date, such as "5:30 pm on 3 March 2027"
+#: includes/class-suspension-page.php:73
+#, php-format
+msgid "We detected unusual activity on your account, so it is suspended until %s."
+msgstr ""
+
+#: includes/class-suspension-page.php:85
+msgid "Your account is temporarily suspended"
+msgstr ""
+
+#: includes/class-suspension-page.php:92
+msgid "If you think this is a mistake, please contact the site owner."
+msgstr ""
+
+#: includes/class-suspension-page.php:134
+msgid "Log out"
+msgstr ""
+
+#. translators: %d is a number of users
+#: includes/class-suspensions-tab.php:32
+#, php-format
+msgid "Unsuspend %d user?"
+msgid_plural "Unsuspend all %d users?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-suspensions-tab.php:33
+msgid "They will be able to use the site straight away, and their counts start again from zero."
+msgstr ""
+
+#: includes/class-suspensions-tab.php:34
+#: views/suspensions-tab.php:30
+msgid "Unsuspend all"
+msgstr ""
+
+#: includes/class-users-screen.php:30
+msgid "Suspended until"
+msgstr ""
+
+#: includes/class-users-screen.php:71
+msgctxt "filter on the list of users"
+msgid "Suspended"
+msgstr ""
+
+#. translators: %d is a number of hours
+#: includes/class-users-screen.php:130
+#, php-format
+msgid "Suspend for %d hour"
+msgid_plural "Suspend for %d hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-users-screen.php:134
+msgctxt "bulk action on users"
+msgid "Unsuspend"
+msgstr ""
+
+#: includes/class-users-screen.php:276
+msgid "Sorry, you are not allowed to edit this user."
+msgstr ""
+
+#: views/alarm-form.php:21
+msgctxt "field label: a length of time"
+msgid "Within"
+msgstr ""
+
+#: views/alarm-form.php:22
+msgid "The count must be reached within this time."
+msgstr ""
+
+#: views/alarm-form.php:25
+#: views/profile-section.php:47
+msgctxt "field label: a length of time"
+msgid "Suspend for"
+msgstr ""
+
+#: views/alarm-form.php:26
+msgid "From one minute to a year."
+msgstr ""
+
+#: views/alarm-form.php:30
+#: views/alarms-tab.php:36
+msgid "Add an alarm"
+msgstr ""
+
+#: views/alarm-form.php:30
+msgid "Edit an alarm"
+msgstr ""
+
+#: views/alarm-form.php:40
+msgctxt "field label: alarm name"
+msgid "Name"
+msgstr ""
+
+#: views/alarm-form.php:46
+msgid "Activity to count"
+msgstr ""
+
+#: views/alarm-form.php:62
+msgid "Trip when the count reaches"
+msgstr ""
+
+#: views/alarm-form.php:66
+msgid "To allow one and stop the second, enter 2."
+msgstr ""
+
+#: views/alarm-form.php:77
+msgctxt "accessible label for a drop-down"
+msgid "Unit of time"
+msgstr ""
+
+#: views/alarm-form.php:89
+#: views/settings-page.php:74
+msgctxt "settings field label"
+msgid "Mode"
+msgstr ""
+
+#: views/alarm-form.php:105
+msgid "Save alarm"
+msgstr ""
+
+#: views/alarm-form.php:107
+#: views/confirmation.php:46
+msgctxt "link: leave without changing anything"
+msgid "Cancel"
+msgstr ""
+
+#: views/alarms-tab.php:22
+msgid "Each alarm counts one type of activity by one user. When the count is reached within the time, the alarm trips. If several trip together, the longest suspension applies."
+msgstr ""
+
+#: views/alarms-tab.php:26
+msgid "The plugin is set to Log only, so no alarm suspends anyone."
+msgstr ""
+
+#: views/alarms-tab.php:30
+msgid "Custom code on this site also adds or changes alarms. Its changes aren't shown here. \"wp acttrip alarms\" lists the result."
+msgstr ""
+
+#: views/alarms-tab.php:42
+msgctxt "column heading"
+msgid "Alarm"
+msgstr ""
+
+#: views/alarms-tab.php:43
+msgctxt "column heading: what an alarm counts"
+msgid "Activity"
+msgstr ""
+
+#: views/alarms-tab.php:44
+msgctxt "column heading: the number that sets off an alarm"
+msgid "Trips at"
+msgstr ""
+
+#: views/alarms-tab.php:45
+msgctxt "column heading: a length of time"
+msgid "Suspends for"
+msgstr ""
+
+#: views/alarms-tab.php:46
+msgctxt "column heading: alarm mode"
+msgid "Mode"
+msgstr ""
+
+#: views/alarms-tab.php:47
+msgctxt "column heading"
+msgid "Actions"
+msgstr ""
+
+#: views/alarms-tab.php:55
+msgid "There are no alarms, so nobody is suspended automatically."
+msgstr ""
+
+#. translators: 1: number of events, 2: length of time, such as "10 seconds"
+#: views/alarms-tab.php:68
+#, php-format
+msgid "%1$d within %2$s"
+msgstr ""
+
+#: views/alarms-tab.php:76
+msgctxt "link: edit an alarm"
+msgid "Edit"
+msgstr ""
+
+#: views/alarms-tab.php:87
+msgid "Reset all alarms to defaults"
+msgstr ""
+
+#: views/confirmation.php:37
+msgid "They were suspended by mistake, so don't count it as an offence"
+msgstr ""
+
+#: views/history-table.php:21
+msgid "No suspensions yet."
+msgstr ""
+
+#: views/history-table.php:26
+msgctxt "column heading"
+msgid "User"
+msgstr ""
+
+#: views/history-table.php:31
+msgctxt "column heading: when a suspension started"
+msgid "Started"
+msgstr ""
+
+#: views/history-table.php:32
+msgctxt "column heading: when a suspension ends or ended"
+msgid "Ends"
+msgstr ""
+
+#: views/history-table.php:33
+msgctxt "column heading"
+msgid "Status"
+msgstr ""
+
+#: views/history-table.php:34
+msgctxt "column heading: why a user was suspended"
+msgid "Reason"
+msgstr ""
+
+#. translators: %s is the plugin name, Account Tripwire
+#: views/plugin-description.php:22
+#, php-format
+msgid "%s suspends a user account for a set time when it behaves like a script, for example by submitting several quizzes within a few seconds. It is for sites whose members can overload them by automating what they do."
+msgstr ""
+
+#: views/plugin-description.php:27
+msgid "What it does"
+msgstr ""
+
+#: views/plugin-description.php:30
+msgid "Watches LearnDash quizzes and WordPress comments. Developers can add other activity."
+msgstr ""
+
+#: views/plugin-description.php:31
+msgid "Lets you choose how many, how quickly and how long a suspension lasts, with as many alarms as you need."
+msgstr ""
+
+#: views/plugin-description.php:32
+msgid "Shows suspended users a page that says when their suspension ends. Everything else is refused, including the REST API."
+msgstr ""
+
+#: views/plugin-description.php:33
+msgid "Ends each suspension by itself. You can also suspend and unsuspend people from the Users screen."
+msgstr ""
+
+#: views/plugin-description.php:34
+msgid "Can record who would have been suspended, without suspending anyone."
+msgstr ""
+
+#: views/plugin-description.php:35
+msgid "Answers an AI agent's questions about suspensions, read-only. You can switch this off."
+msgstr ""
+
+#: views/plugin-description.php:36
+msgid "Includes WP-CLI commands, one of which tries your alarms on past LearnDash activity."
+msgstr ""
+
+#: views/plugin-description.php:45
+msgid "Before you start"
+msgstr ""
+
+#: views/plugin-description.php:49
+msgid "The plugin starts suspending people as soon as it is activated. Check that the default alarms suit your members, or choose Log only in the settings to watch first. Administrators are never suspended automatically."
+msgstr ""
+
+#: views/plugin-description.php:52
+msgid "Read the documentation"
+msgstr ""
+
+#: views/profile-section.php:27
+msgctxt "the user is suspended now"
+msgid "Suspended"
+msgstr ""
+
+#. translators: %s is a time and date
+#: views/profile-section.php:31
+#, php-format
+msgid "Until %s"
+msgstr ""
+
+#: views/profile-section.php:37
+msgid "This was a mistake, so don't count it as an offence"
+msgstr ""
+
+#: views/profile-section.php:40
+msgctxt "button"
+msgid "Unsuspend"
+msgstr ""
+
+#: views/profile-section.php:47
+msgid "Suspend for longer"
+msgstr ""
+
+#: views/profile-section.php:52
+msgctxt "unit suffix after a number input"
+msgid "hours from now"
+msgstr ""
+
+#: views/profile-section.php:60
+msgctxt "field label: why a user is suspended"
+msgid "Reason"
+msgstr ""
+
+#: views/profile-section.php:63
+msgid "Optional. The user doesn't see it."
+msgstr ""
+
+#: views/profile-section.php:72
+msgctxt "button: suspend a user"
+msgid "Suspend"
+msgstr ""
+
+#: views/profile-section.php:78
+msgid "Suspension history"
+msgstr ""
+
+#: views/settings-page.php:26
+msgid "Detect and suspend"
+msgstr ""
+
+#: views/settings-page.php:27
+msgid "Suspends a user when an alarm trips."
+msgstr ""
+
+#: views/settings-page.php:30
+msgid "Log only"
+msgstr ""
+
+#: views/settings-page.php:31
+msgid "Records alarms, but suspends nobody automatically. Suspensions you make by hand still apply."
+msgstr ""
+
+#: views/settings-page.php:34
+msgctxt "plugin mode"
+msgid "Off"
+msgstr ""
+
+#: views/settings-page.php:35
+msgid "Records nothing, and suspended users can use the site."
+msgstr ""
+
+#: views/settings-page.php:41
+msgctxt "accessible label for the tabs"
+msgid "Settings sections"
+msgstr ""
+
+#: views/settings-page.php:93
+msgid "Suspension page"
+msgstr ""
+
+#: views/settings-page.php:102
+msgid "None: use the built-in message"
+msgstr ""
+
+#: views/settings-page.php:112
+msgid "This site has no published pages, so the built-in message is used."
+msgstr ""
+
+#. translators: 1 and 2: shortcodes to copy
+#: views/settings-page.php:123
+#, php-format
+msgid "The page suspended users see instead of the site. On it, you can use %1$s and %2$s."
+msgstr ""
+
+#: views/settings-page.php:133
+msgid "Send alerts to"
+msgstr ""
+
+#: views/settings-page.php:135
+msgid "Email addresses, separated by commas. They are told when an alarm trips, at most once an hour. Leave blank to send no alerts."
+msgstr ""
+
+#: views/settings-page.php:141
+msgid "Keep events for"
+msgstr ""
+
+#: views/settings-page.php:145
+msgctxt "unit suffix after a number input"
+msgid "days"
+msgstr ""
+
+#: views/settings-page.php:146
+msgid "Events include the user's IP address. They are kept for longer if an alarm needs them."
+msgstr ""
+
+#: views/settings-page.php:151
+msgid "AI agents"
+msgstr ""
+
+#: views/settings-page.php:154
+msgid "Let AI agents ask about suspensions and activity"
+msgstr ""
+
+#: views/settings-page.php:155
+msgid "This is read-only, and the agent must sign in as an administrator. Answers include usernames and IP addresses, which an agent usually sends to the company that runs it."
+msgstr ""
+
+#: views/settings-page.php:160
+msgid "Uninstalling"
+msgstr ""
+
+#: views/settings-page.php:163
+msgid "Delete all plugin data when the plugin is deleted"
+msgstr ""
+
+#. translators: %d is a number of users
+#: views/suspensions-tab.php:26
+#, php-format
+msgid "%d user is suspended."
+msgid_plural "%d users are suspended."
+msgstr[0] ""
+msgstr[1] ""
+
+#: views/suspensions-tab.php:28
+msgid "View them on the Users screen"
+msgstr ""
+
+#: views/suspensions-tab.php:33
+msgid "Nobody is suspended."
+msgstr ""
+
+#: views/suspensions-tab.php:36
+msgctxt "heading: past and current suspensions"
+msgid "History"
+msgstr ""
+
+#. translators: %s is a number of suspensions
+#: views/suspensions-tab.php:44
+#, php-format
+msgid "%s suspension"
+msgid_plural "%s suspensions"
+msgstr[0] ""
+msgstr[1] ""
