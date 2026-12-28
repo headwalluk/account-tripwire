@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-28
+
+### Changed
+
+- Email alerts are off unless addresses are set, and at most one is sent an hour.
+- The Suspensions tab shows the whole history, 50 to a page.
+- Unsuspend all, on the settings page and in WP-CLI, ends every suspension in one query. It fires the new `acttrip_all_users_unsuspended` action once, instead of `acttrip_user_unsuspended` for each user.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

@@ -3,7 +3,7 @@
  * Plugin Name: Account Tripwire
  * Plugin URI: https://headwall-hosting.com/plugins/account-tripwire/
  * Description: Suspends a user account for a set time when it behaves like a script.
- * Version: 0.5.0
+ * Version: 0.5.1
  * Requires at least: 7.2
  * Requires PHP: 8.2
  * Author: Paul Faulkner
@@ -19,7 +19,7 @@
 // Exit if accessed directly.
 defined( 'ABSPATH' ) || die();
 
-define( 'ACTTRIP_VERSION', '0.5.0' );
+define( 'ACTTRIP_VERSION', '0.5.1' );
 define( 'ACTTRIP_FILE', __FILE__ );
 define( 'ACTTRIP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ACTTRIP_URL', plugin_dir_url( __FILE__ ) );

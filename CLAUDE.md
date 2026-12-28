@@ -30,7 +30,8 @@ only what is specific to Account Tripwire.
   because WordPress drops the nonce before `handle_bulk_actions-users`. The profile fields belong to a separate
   form through their `form` attribute, so that Enter in a profile field never presses our button
 - `includes/class-alarms-tab.php`, `includes/class-suspensions-tab.php`: settings page tabs
-- `includes/class-alerts.php`: one email per automatic suspension or log-only trip
+- `includes/class-alerts.php`: off unless addresses are set. One email an hour at most, claimed atomically in
+  `acttrip_last_alert_at`
 - `includes/class-suspensions.php`: the suspensions table; `Suspension` is one row
 - `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice

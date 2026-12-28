@@ -27,7 +27,7 @@ $acttrip_mode_choices = array(
 	),
 	MODE_LOG_ONLY => array(
 		'label'       => __( 'Log only', 'account-tripwire' ),
-		'description' => __( 'Records alarms and sends alerts, but suspends nobody automatically. Suspensions you make by hand still apply.', 'account-tripwire' ),
+		'description' => __( 'Records alarms, but suspends nobody automatically. Suspensions you make by hand still apply.', 'account-tripwire' ),
 	),
 	MODE_OFF      => array(
 		'label'       => _x( 'Off', 'plugin mode', 'account-tripwire' ),
@@ -127,12 +127,11 @@ printf(
 );
 
 printf(
-	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input type="text" name="%1$s" id="%1$s" value="%3$s" placeholder="%4$s" class="regular-text"><p class="description">%5$s</p></td></tr>',
+	'<tr><th scope="row"><label for="%1$s">%2$s</label></th><td><input type="text" name="%1$s" id="%1$s" value="%3$s" class="regular-text"><p class="description">%4$s</p></td></tr>',
 	esc_attr( OPTION_ALERT_ADDRESSES ),
 	esc_html__( 'Send alerts to', 'account-tripwire' ),
 	esc_attr( $alert_addresses ),
-	esc_attr( (string) get_option( 'admin_email' ) ),
-	esc_html__( 'Email addresses, separated by commas. Leave blank to use the site\'s administration address.', 'account-tripwire' )
+	esc_html__( 'Email addresses, separated by commas. They are told when an alarm trips, at most once an hour. Leave blank to send no alerts.', 'account-tripwire' )
 );
 
 printf(

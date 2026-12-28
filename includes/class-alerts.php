@@ -12,7 +12,9 @@ namespace Account_Tripwire;
 defined( 'ABSPATH' ) || die();
 
 /**
- * Emails administrators about automatic suspensions and log-only alarms.
+ * Emails administrators about automatic suspensions and log-only alarms, if they have asked for it.
+ *
+ * Sends at most one email in each ALERT_INTERVAL, whatever happens, so that an attack can't become a flood of email.
  *
  * @since 0.5.0
  */
@@ -62,7 +64,8 @@ class Alerts {
 		$user       = get_userdata( $suspension->user_id );
 		$recipients = $this->get_recipients( $suspension->user_id );
 
-		if ( $user instanceof \WP_User && array() !== $recipients ) {
+		// The claim comes last: it uses up this interval's email.
+		if ( $user instanceof \WP_User && array() !== $recipients && $this->claim_interval() ) {
 			$has_switched = switch_to_locale( get_locale() );
 			$site_name    = wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES );
 			$expiry       = Plugin::instance()->get_suspension_page()->format_expiry( $suspension->expires_at );
@@ -79,6 +82,8 @@ class Alerts {
 				$summary = sprintf( __( '%1$s has been suspended until %2$s.', 'account-tripwire' ), $user->user_login, $expiry );
 			}
 
+			$suspended_count = Plugin::instance()->get_suspensions()->count_active();
+
 			$body = implode(
 				"\n\n",
 				array(
@@ -87,8 +92,11 @@ class Alerts {
 					sprintf( __( 'Reason: %s', 'account-tripwire' ), $suspension->reason ),
 					/* translators: %s is a URL */
 					sprintf( __( 'View or change this user: %s', 'account-tripwire' ), admin_url( 'user-edit.php?user_id=' . $user->ID ) ),
+					/* translators: %d is a number of users */
+					sprintf( _n( '%d user is suspended at the moment.', '%d users are suspended at the moment.', $suspended_count, 'account-tripwire' ), $suspended_count ),
 					/* translators: %s is a URL */
-					sprintf( __( 'Change the alarms: %s', 'account-tripwire' ), get_settings_url( TAB_ALARMS ) ),
+					sprintf( __( 'See the latest suspensions: %s', 'account-tripwire' ), get_settings_url( TAB_SUSPENSIONS ) ),
+					__( 'You won\'t be emailed again for an hour, even if more alarms trip.', 'account-tripwire' ),
 				)
 			);
 
@@ -103,6 +111,31 @@ class Alerts {
 	}
 
 	/**
+	 * Claim the right to send this interval's one email.
+	 *
+	 * Uses the database directly: of several parallel requests, only one can change the row, and the
+	 * options API could answer from a cache.
+	 *
+	 * @since 0.5.1
+	 * @return bool False when an alert was sent too recently.
+	 */
+	private function claim_interval(): bool {
+		global $wpdb;
+
+		$now = time();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See above.
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '0', 'off')", OPTION_LAST_ALERT_AT ) );
+
+		$updated_count = $wpdb->query(
+			$wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND CAST( option_value AS UNSIGNED ) <= %d", (string) $now, OPTION_LAST_ALERT_AT, $now - ALERT_INTERVAL )
+		);
+		// phpcs:enable
+
+		return 1 === $updated_count;
+	}
+
+	/**
 	 * Get the addresses to send an alert to.
 	 *
 	 * @since 0.5.0
@@ -111,10 +144,10 @@ class Alerts {
 	 */
 	private function get_recipients( int $user_id ): array {
 		$address_list = Plugin::instance()->get_settings()->get_string( OPTION_ALERT_ADDRESSES );
-		$addresses    = array_map( 'trim', explode( ',', '' === $address_list ? (string) get_option( 'admin_email' ) : $address_list ) );
+		$addresses    = array_map( 'trim', explode( ',', $address_list ) );
 
 		/**
-		 * Filters who is sent an alert. Return an empty array to send none.
+		 * Filters who is sent an alert. Nobody is, unless addresses are set on the settings page or added here.
 		 *
 		 * @since 0.5.0
 		 * @param string[] $addresses Email addresses.

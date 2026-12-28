@@ -12,7 +12,7 @@ namespace Account_Tripwire;
 defined( 'ABSPATH' ) || die();
 
 /**
- * The Suspensions tab of the settings page: recent history, and ending every suspension at once.
+ * The Suspensions tab of the settings page: the history, and ending every suspension at once.
  *
  * @since 0.5.0
  */
@@ -39,8 +39,14 @@ class Suspensions_Tab {
 
 			require ACTTRIP_PATH . 'views/confirmation.php';
 		} else {
-			$history   = $suspensions->get_history( 0, HISTORY_TAB_ROWS );
-			$has_users = true;
+			$total_count  = $suspensions->count_history();
+			$page_count   = max( 1, (int) ceil( $total_count / HISTORY_TAB_ROWS ) );
+			$current_page = min( $page_count, max( 1, absint( get_query_text( QUERY_ARG_PAGE ) ) ) );
+			$history      = $suspensions->get_history( 0, HISTORY_TAB_ROWS, ( $current_page - 1 ) * HISTORY_TAB_ROWS );
+			$has_users    = true;
+
+			// Load the page's users in one query, not one each.
+			cache_users( array_unique( array_merge( array_column( $history, 'user_id' ), array_filter( array_column( $history, 'created_by' ) ) ) ) );
 
 			require ACTTRIP_PATH . 'views/suspensions-tab.php';
 		}

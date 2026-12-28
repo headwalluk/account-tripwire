@@ -31,6 +31,7 @@ const OPTION_EVENT_RETENTION_DAYS     = 'acttrip_event_retention_days';
 const OPTION_DELETE_DATA_ON_UNINSTALL = 'acttrip_delete_data_on_uninstall';
 const OPTION_VERSION                  = 'acttrip_version';
 const OPTION_SEEDED_INTEGRATIONS      = 'acttrip_seeded_integrations';
+const OPTION_LAST_ALERT_AT            = 'acttrip_last_alert_at';
 
 /**
  * Prefix shared by every option the plugin stores.
@@ -143,6 +144,7 @@ const TAB_SUSPENSIONS    = 'suspensions';
 const QUERY_ARG_TAB      = 'tab';
 const QUERY_ARG_VIEW     = 'view';
 const QUERY_ARG_ALARM    = 'alarm';
+const QUERY_ARG_PAGE     = 'paged';
 const VIEW_EDIT          = 'edit';
 const VIEW_DELETE        = 'delete';
 const VIEW_UNSUSPEND_ALL = 'unsuspend-all';
@@ -191,6 +193,13 @@ const NOTICE_ALARM_INVALID = 'alarm_invalid';
 const NOTICES_ERROR        = array( NOTICE_NOT_CHANGED, NOTICE_INVALID_HOURS, NOTICE_ALARM_INVALID );
 
 /**
+ * Shortest time between two alert emails, in seconds.
+ *
+ * @since 0.5.1
+ */
+const ALERT_INTERVAL = HOUR_IN_SECONDS;
+
+/**
  * Number of events in each page of a personal data export.
  *
  * @since 0.5.0
@@ -223,7 +232,7 @@ const EVENT_RETENTION_DAYS_MAX = 365;
 const UPDATER_GITHUB_REPO = 'headwalluk/account-tripwire';
 
 /**
- * Defaults. Blank alert addresses mean the site's admin address; page 0 means the built-in message.
+ * Defaults. Blank alert addresses mean no alerts; page 0 means the built-in message.
  *
  * @since 0.1.0
  */

@@ -231,6 +231,18 @@ class Suspensions {
 	}
 
 	/**
+	 * Count every suspension and log-only record in the history.
+	 *
+	 * @since 0.5.1
+	 * @return int
+	 */
+	public function count_history(): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $this->get_table_name() ) );
+	}
+
+	/**
 	 * Get the condition that limits a query of the users table to users who are suspended now.
 	 *
 	 * @since 0.5.0
@@ -247,7 +259,7 @@ class Suspensions {
 	}
 
 	/**
-	 * End every suspension.
+	 * End every suspension, in one query, so that thousands can't outlast the request.
 	 *
 	 * @since 0.5.0
 	 * @param int  $ended_by   User ending them, or 0.
@@ -255,14 +267,35 @@ class Suspensions {
 	 * @return int Number ended.
 	 */
 	public function unsuspend_all( int $ended_by = 0, bool $is_mistake = false ): int {
-		$ended_count = 0;
+		global $wpdb;
 
-		// One at a time, so that each fires acttrip_user_unsuspended.
-		foreach ( $this->get_all_active( PHP_INT_MAX ) as $suspension ) {
-			$ended_count += (int) $this->unsuspend( $suspension->user_id, $ended_by, $is_mistake );
+		$now         = time();
+		$ended_count = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET active_key = NULL, ended_at = %d, ended_by = %d, is_mistake = %d WHERE active_key IS NOT NULL AND is_log_only = 0 AND expires_at > %d',
+				$this->get_table_name(),
+				$now,
+				$ended_by,
+				(int) $is_mistake,
+				$now
+			)
+		);
+
+		if ( false === $ended_count ) {
+			log_error( sprintf( 'The suspensions could not be ended: %s', $wpdb->last_error ) );
+		} elseif ( $ended_count > 0 ) {
+			/**
+			 * Fires when every suspension is ended at once. acttrip_user_unsuspended doesn't fire for each user.
+			 *
+			 * @since 0.5.1
+			 * @param int $ended_count Number of users who were suspended.
+			 */
+			do_action( 'acttrip_all_users_unsuspended', $ended_count );
+		} else {
+			// Nobody was suspended.
 		}
 
-		return $ended_count;
+		return (int) $ended_count;
 	}
 
 	/**
@@ -412,15 +445,16 @@ class Suspensions {
 	 * @since 0.2.0
 	 * @param int $user_id User to look up, or 0 for everyone.
 	 * @param int $limit   Most rows to return.
+	 * @param int $offset  Number to skip.
 	 * @return Suspension[]
 	 */
-	public function get_history( int $user_id, int $limit ): array {
+	public function get_history( int $user_id, int $limit, int $offset = 0 ): array {
 		global $wpdb;
 
 		if ( $user_id > 0 ) {
-			$query = $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY started_at DESC, id DESC LIMIT %d', $this->get_table_name(), $user_id, $limit );
+			$query = $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY started_at DESC, id DESC LIMIT %d OFFSET %d', $this->get_table_name(), $user_id, $limit, $offset );
 		} else {
-			$query = $wpdb->prepare( 'SELECT * FROM %i ORDER BY started_at DESC, id DESC LIMIT %d', $this->get_table_name(), $limit );
+			$query = $wpdb->prepare( 'SELECT * FROM %i ORDER BY started_at DESC, id DESC LIMIT %d OFFSET %d', $this->get_table_name(), $limit, $offset );
 		}
 
 		return $this->create_from_rows( $wpdb->get_results( $query ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared in both branches above.
