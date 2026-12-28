@@ -125,6 +125,7 @@ See [Watch another plugin](extending.md#watch-another-plugin).
 - The [WP-CLI commands](../wp-cli.md) and their options
 - The [abilities](abilities.md): their names, inputs and outputs
 - The option `acttrip_mode`, for setting the mode before the plugin is first activated: `suspend`, `log_only` or `off`
+- The option `acttrip_abilities_enabled`, for switching the abilities on or off: `1` or `0`
 - The error code `acttrip_suspended`, sent with status 403:
 
   ```json

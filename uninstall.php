@@ -41,6 +41,8 @@ if ( $acttrip_should_delete_data ) {
 
 	foreach ( $acttrip_option_names as $acttrip_option_name ) {
 		delete_option( $acttrip_option_name );
+		// delete_option() leaves an autoloaded option's own cache key, which a reinstall would read.
+		wp_cache_delete( $acttrip_option_name, 'options' );
 	}
 
 	Github_Updater::delete_cache( basename( __DIR__ ) );

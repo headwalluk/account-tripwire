@@ -2,7 +2,7 @@
 
 Account Tripwire can answer an AI agent's questions about suspensions on your site. It uses the Abilities API, which is part of WordPress.
 
-It is **off by default** and **read-only**. An agent can't suspend or unsuspend anyone, or change an alarm or a setting, through Account Tripwire.
+It is **read-only**, and on by default. Only an agent that signs in as a user with the `manage_options` capability, normally an administrator, can use it. An agent can't suspend or unsuspend anyone, or change an alarm or a setting, through Account Tripwire.
 
 ## What an agent can answer
 
@@ -13,7 +13,7 @@ It is **off by default** and **read-only**. An agent can't suspend or unsuspend 
 | Who is the worst offender this month, and what is their most recent IP address? | `account-tripwire/list-offenders` |
 | What has Sam been doing, and from which addresses? | `account-tripwire/get-user-activity` |
 
-## Before you switch it on
+## What an agent receives
 
 **An agent usually sends what it reads to the company that runs it.** The answers include:
 
@@ -24,19 +24,21 @@ It is **off by default** and **read-only**. An agent can't suspend or unsuspend 
 
 Email addresses and passwords are never included. Check that your privacy policy covers this.
 
-## Switching it on
+## Connecting an agent
 
-1. In **Settings → Account Tripwire**, tick **Let AI agents ask about suspensions and activity**, and save
-
-   Or with WP-CLI:
-
-   ```bash
-   wp option update acttrip_abilities_enabled 1
-   ```
-
-2. Connect your agent to the site as a user with the `manage_options` capability, normally an administrator. Most agents use an application password, which you can create at the bottom of the user's profile page
+Connect it to the site as an administrator. Most agents use an application password, which you can create at the bottom of the user's profile page.
 
 **Treat that application password like the administrator's own password.** Account Tripwire only lets the agent read, but the password also gives it everything else an administrator can do through WordPress's REST API. Give the agent its own user, so that you can remove it without affecting anyone else.
+
+## Switching it off
+
+In **Settings → Account Tripwire**, untick **Let AI agents ask about suspensions and activity**, and save. Or with WP-CLI:
+
+```bash
+wp option update acttrip_abilities_enabled 0
+```
+
+Agents then can't see that the abilities exist. Set it to `1` to switch them on again.
 
 ## What the answers can't tell you
 

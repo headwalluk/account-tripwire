@@ -1,6 +1,6 @@
 # Abilities
 
-Account Tripwire registers four read-only abilities with the WordPress Abilities API, in the category `account-tripwire`. They exist only while the setting **AI agents** is on. For site owners, see [AI agents](../ai-agents.md).
+Account Tripwire registers four read-only abilities with the WordPress Abilities API, in the category `account-tripwire`. They are registered unless the setting **AI agents** is switched off. For site owners, see [AI agents](../ai-agents.md).
 
 Names, inputs and outputs are public contracts. Within a major version, fields are only added.
 

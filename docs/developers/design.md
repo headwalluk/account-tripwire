@@ -71,7 +71,7 @@ The hook is `check_comment_flood` at priority 5, ahead of WordPress's own check.
 
 ## Abilities
 
-- They are off by default, because an agent passes what it reads to another company, and the answers include IP addresses
+- They are on by default. The `manage_options` capability is what protects them, and an agent signed in with it can already read far more through the REST API. The setting is for sites that don't want IP addresses passed to an agent's provider
 - They only read. Suspending or unsuspending through an agent would need its own setting and more thought about mistakes
 - A failed query returns an error. Counting it as zero would have an agent report that nobody is suspended
 - `scan` isn't included, because it can take too long for a web request

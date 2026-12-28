@@ -59,7 +59,7 @@ How many days to keep the record of what users did, from 1 to 365. The default i
 
 ## AI agents
 
-Lets an AI agent ask about suspensions and activity. It is read-only, and off by default. Answers include usernames and IP addresses. See [AI agents](ai-agents.md) before you switch it on.
+Lets an AI agent ask about suspensions and activity. It is read-only, and on by default. Only an agent that signs in as an administrator can use it. Answers include usernames and IP addresses. Untick it to switch it off. See [AI agents](ai-agents.md).
 
 ## Uninstalling
 

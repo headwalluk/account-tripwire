@@ -32,7 +32,7 @@ $acttrip_features = array(
 	__( 'Shows suspended users a page that says when their suspension ends. Everything else is refused, including the REST API.', 'account-tripwire' ),
 	__( 'Ends each suspension by itself. You can also suspend and unsuspend people from the Users screen.', 'account-tripwire' ),
 	__( 'Can record who would have been suspended, without suspending anyone.', 'account-tripwire' ),
-	__( 'Can answer an AI agent\'s questions about suspensions, if you switch that on.', 'account-tripwire' ),
+	__( 'Answers an AI agent\'s questions about suspensions, read-only. You can switch this off.', 'account-tripwire' ),
 	__( 'Includes WP-CLI commands, one of which tries your alarms on past LearnDash activity.', 'account-tripwire' ),
 );
 

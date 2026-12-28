@@ -479,7 +479,7 @@ class Plugin {
 		add_action( 'acttrip_user_suspended', array( $this->get_alerts(), 'send_suspension_alert' ) );
 		add_action( 'acttrip_alarm_tripped', array( $this->get_alerts(), 'send_log_only_alert' ), 10, 5 );
 
-		// Read-only queries for AI agents, when switched on in the settings.
+		// Read-only queries for AI agents, unless switched off in the settings.
 		add_action( 'wp_abilities_api_categories_init', array( $this->get_abilities(), 'register_category' ) );
 		add_action( 'wp_abilities_api_init', array( $this->get_abilities(), 'register_abilities' ) );
 

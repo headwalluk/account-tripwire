@@ -54,7 +54,7 @@ For each event, the plugin stores the user's ID, the type of activity, the time 
 - WordPress's tools for exporting and erasing personal data include the plugin's records. Erasing keeps a suspension that is still in force, and tells you so
 - The plugin suggests a paragraph for your privacy policy, in **Settings → Privacy → Policy Guide**
 
-Everything stays in your own database. The plugin's only connection to another service is to GitHub, to check for updates. If you let [AI agents](ai-agents.md) query the plugin, they receive usernames and IP addresses, and usually pass them to the company that runs the agent.
+Everything stays in your own database. The plugin's only connection to another service is to GitHub, to check for updates. If you connect an [AI agent](ai-agents.md) to the site as an administrator, it can read usernames and IP addresses from the plugin, and usually passes them to the company that runs it. You can switch this off in the settings.
 
 ## Limits
 

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-28
+
+### Changed
+
+- The abilities for AI agents are on by default. To switch them off, untick **AI agents** in the settings.
+
+### Fixed
+
+- On a site with a persistent object cache, settings deleted by uninstalling could come back when the plugin was installed again.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added
