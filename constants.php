@@ -71,6 +71,7 @@ const ERROR_CODE_SUSPENDED         = 'acttrip_suspended';
  */
 const EVENT_ACCOUNT_SUSPENDED = 'account_suspended';
 const EVENT_COMMENT_ATTEMPTED = 'comment_attempted';
+const EVENT_QUIZ_SUBMITTED    = 'quiz_submitted';
 const EVENT_TYPE_PATTERN      = '/^[a-z0-9_]{1,64}$/D';
 
 /**
@@ -91,6 +92,13 @@ const ALARM_WINDOW_MIN     = 1;
 const ALARM_WINDOW_MAX     = YEAR_IN_SECONDS;
 const ALARM_SUSPENSION_MIN = MINUTE_IN_SECONDS;
 const ALARM_SUSPENSION_MAX = YEAR_IN_SECONDS;
+
+/**
+ * Longest period that "wp acttrip scan" reads.
+ *
+ * @since 0.4.0
+ */
+const SCAN_DAYS_MAX = 3650;
 
 /**
  * Daily clean-up of old events.

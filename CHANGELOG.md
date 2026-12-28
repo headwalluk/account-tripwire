@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- LearnDash: submitted quizzes are counted, and three alarms are added the first time LearnDash is active. When one trips, that submission is refused before LearnDash processes it.
+- `wp acttrip scan`, which tries the alarms against LearnDash's past completions without suspending anyone.
+- The banner.
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

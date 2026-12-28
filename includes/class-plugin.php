@@ -181,6 +181,16 @@ class Plugin {
 	}
 
 	/**
+	 * Get the integrations that have something to watch, keyed by ID. Empty until init priority 20.
+	 *
+	 * @since 0.4.0
+	 * @return array<string,Integration>
+	 */
+	public function get_integrations(): array {
+		return $this->integrations;
+	}
+
+	/**
 	 * Get every valid alarm, whatever its mode.
 	 *
 	 * @since 0.3.0
@@ -339,7 +349,7 @@ class Plugin {
 	 * @since 0.3.0
 	 */
 	public function start_integrations(): void {
-		$built_in = array( new Comments_Integration() );
+		$built_in = array( new Comments_Integration(), new LearnDash_Integration() );
 
 		/**
 		 * Filters the integrations. Add an object that implements Account_Tripwire\Integration.

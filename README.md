@@ -12,7 +12,7 @@ It is for site owners whose members can overload a site by automating it. A susp
 sees only a page saying when the suspension ends. Suspensions end by themselves, and an administrator can
 end one early.
 
-**Status:** in development. Alarms work for WordPress comments. The LearnDash integration isn't built yet.
+**Status:** in development. Alarms work for LearnDash quizzes and WordPress comments. They can't be edited in wp-admin yet.
 
 ## Documentation
 

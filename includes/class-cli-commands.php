@@ -322,6 +322,204 @@ class CLI_Commands {
 	}
 
 	/**
+	 * Try the alarms against past activity, without suspending anyone.
+	 *
+	 * Reads what other plugins have stored, such as LearnDash's completed quizzes. That is a guide only:
+	 * an attempt that failed left no record. Administrators are left out.
+	 *
+	 * Shows each alarm on its own, whatever its mode, then all the suspending ones together.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--days=<days>]
+	 * : How many days to look back.
+	 * ---
+	 * default: 30
+	 * ---
+	 *
+	 * [--users]
+	 * : List the users who would have been suspended, instead of the alarms.
+	 *
+	 * [--format=<format>]
+	 * : Output format.
+	 * ---
+	 * default: table
+	 * options:
+	 *   - table
+	 *   - csv
+	 *   - json
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     $ wp acttrip scan --days=7
+	 *     $ wp acttrip scan --users --format=csv
+	 *
+	 * @since 0.4.0
+	 * @param array $args       Positional arguments.
+	 * @param array $assoc_args Associative arguments.
+	 */
+	public function scan( array $args, array $assoc_args ): void {
+		$days    = filter_var(
+			$assoc_args['days'],
+			FILTER_VALIDATE_INT,
+			array(
+				'options' => array(
+					'min_range' => 1,
+					'max_range' => SCAN_DAYS_MAX,
+				),
+			)
+		);
+		$sources = array_filter( Plugin::instance()->get_integrations(), fn( Integration $integration ): bool => $integration instanceof Past_Events );
+
+		if ( false === $days ) {
+			\WP_CLI::error( sprintf( '--days must be a whole number from 1 to %d.', SCAN_DAYS_MAX ) );
+		}
+
+		if ( array() === $sources ) {
+			\WP_CLI::error( 'Nothing to scan: no active plugin has past activity that Account Tripwire can read.' );
+		}
+
+		$alarms      = Plugin::instance()->get_alarms();
+		$together    = new Alarm_Simulation( array_filter( $alarms, fn( Alarm $alarm ): bool => MODE_SUSPEND === $alarm->mode ) );
+		$simulations = array();
+
+		foreach ( $alarms as $alarm_id => $alarm ) {
+			$simulations[ $alarm_id ] = new Alarm_Simulation( array( $alarm ) );
+		}
+
+		$event_count = $this->replay( $sources, $days, array_merge( array_values( $simulations ), array( $together ) ) );
+
+		if ( \WP_CLI\Utils\get_flag_value( $assoc_args, 'users', false ) ) {
+			$this->show_scanned_users( $together, $assoc_args['format'] );
+		} else {
+			$this->show_scanned_alarms( $alarms, $simulations, $assoc_args['format'] );
+		}
+
+		if ( 'table' === $assoc_args['format'] ) {
+			$suspensions = $together->get_suspensions();
+
+			\WP_CLI::log( sprintf( 'Events read: %d, over %d days.', $event_count, $days ) );
+			\WP_CLI::log( sprintf( 'All suspending alarms together: %d suspensions of %d users, and %d more events refused.', array_sum( array_map( 'count', $suspensions ) ), count( $suspensions ), array_sum( $together->get_refused_counts() ) ) );
+		}
+	}
+
+	/**
+	 * Run past events through some simulations.
+	 *
+	 * @since 0.4.0
+	 * @param Past_Events[]      $sources     Where to read events.
+	 * @param int                $days        How many days to look back.
+	 * @param Alarm_Simulation[] $simulations Simulations to run.
+	 * @return int Number of events, leaving out administrators' own.
+	 */
+	private function replay( array $sources, int $days, array $simulations ): int {
+		$now         = time();
+		$event_count = 0;
+		$is_exempt   = array();
+
+		foreach ( $this->read_in_time_order( $sources, $now - $days * DAY_IN_SECONDS, $now ) as $event ) {
+			$user_id                 = $event['user_id'];
+			$is_exempt[ $user_id ] ??= user_can( $user_id, 'manage_options' );
+
+			if ( ! $is_exempt[ $user_id ] ) {
+				++$event_count;
+
+				foreach ( $simulations as $simulation ) {
+					$simulation->add_event( $user_id, $event['event_type'], $event['occurred_at'] );
+				}
+			}
+		}
+
+		return $event_count;
+	}
+
+	/**
+	 * Merge the past events of several sources, oldest first.
+	 *
+	 * @since 0.4.0
+	 * @param Past_Events[] $sources Where to read events.
+	 * @param int           $after   Unix timestamp to start at.
+	 * @param int           $before  Unix timestamp to stop before.
+	 * @return \Iterator<int,array{user_id: int, event_type: string, occurred_at: int}>
+	 */
+	private function read_in_time_order( array $sources, int $after, int $before ): \Iterator {
+		$readers = array_map( fn( Past_Events $source ): \Iterator => $source->read_past_events( $after, $before ), $sources );
+		$readers = array_filter( $readers, fn( \Iterator $reader ): bool => $reader->valid() );
+
+		while ( array() !== $readers ) {
+			uasort( $readers, fn( \Iterator $first, \Iterator $second ): int => $first->current()['occurred_at'] <=> $second->current()['occurred_at'] );
+
+			$source_id = array_key_first( $readers );
+
+			yield $readers[ $source_id ]->current();
+
+			$readers[ $source_id ]->next();
+
+			if ( ! $readers[ $source_id ]->valid() ) {
+				unset( $readers[ $source_id ] );
+			}
+		}
+	}
+
+	/**
+	 * Print what each alarm would have done on its own.
+	 *
+	 * @since 0.4.0
+	 * @param array<string,Alarm>            $alarms      Alarms, keyed by ID.
+	 * @param array<string,Alarm_Simulation> $simulations Finished simulations, keyed by alarm ID.
+	 * @param string                         $format      Output format.
+	 */
+	private function show_scanned_alarms( array $alarms, array $simulations, string $format ): void {
+		$rows = array();
+
+		foreach ( $alarms as $alarm_id => $alarm ) {
+			// An alarm that counts suspensions does nothing on its own.
+			if ( EVENT_ACCOUNT_SUSPENDED !== $alarm->event_type ) {
+				$suspensions = $simulations[ $alarm_id ]->get_suspensions();
+				$rows[]      = array(
+					'id'          => $alarm_id,
+					'limit'       => sprintf( '%d in %s', $alarm->count, human_time_diff( 0, $alarm->window ) ),
+					'mode'        => $alarm->mode,
+					'users'       => count( $suspensions ),
+					'suspensions' => array_sum( array_map( 'count', $suspensions ) ),
+					'refused'     => array_sum( $simulations[ $alarm_id ]->get_refused_counts() ),
+				);
+			}
+		}
+
+		\WP_CLI\Utils\format_items( $format, $rows, array( 'id', 'limit', 'mode', 'users', 'suspensions', 'refused' ) );
+	}
+
+	/**
+	 * Print the users who would have been suspended, most often first.
+	 *
+	 * @since 0.4.0
+	 * @param Alarm_Simulation $simulation Finished simulation.
+	 * @param string           $format     Output format.
+	 */
+	private function show_scanned_users( Alarm_Simulation $simulation, string $format ): void {
+		$rows           = array();
+		$refused_counts = $simulation->get_refused_counts();
+
+		foreach ( $simulation->get_suspensions() as $user_id => $suspensions ) {
+			$user   = get_userdata( $user_id );
+			$rows[] = array(
+				'user_id'     => $user_id,
+				'login'       => $user instanceof \WP_User ? $user->user_login : '(deleted)',
+				'suspensions' => count( $suspensions ),
+				'refused'     => $refused_counts[ $user_id ] ?? 0,
+				'first'       => wp_date( 'Y-m-d H:i:s', $suspensions[0]['started_at'] ),
+				'alarms'      => implode( ', ', array_unique( array_column( $suspensions, 'alarm_id' ) ) ),
+			);
+		}
+
+		usort( $rows, fn( array $first, array $second ): int => array( $second['suspensions'], $second['refused'] ) <=> array( $first['suspensions'], $first['refused'] ) );
+
+		\WP_CLI\Utils\format_items( $format, $rows, array( 'user_id', 'login', 'suspensions', 'refused', 'first', 'alarms' ) );
+	}
+
+	/**
 	 * Get a user by ID, login or email address, or stop with an error.
 	 *
 	 * @since 0.2.0

@@ -22,6 +22,10 @@ only what is specific to Account Tripwire.
 - `includes/interface-integration.php`: what an integration provides. Integrations attach their own hooks in
   `register_hooks()`, an exception to the rule that `class-plugin.php` wires them all, so that other plugins
   can add one
+- `includes/class-learndash-integration.php`: checks the same nonce as LearnDash, at priority 5, before its
+  handler at 10 does the slow work. Never commit any LearnDash code
+- `includes/class-alarm-simulation.php`: the alarm rules in memory, for `wp acttrip scan`. When the rules in
+  `class-alarm-monitor.php` change, change it too
 - `includes/class-suspensions.php`: the suspensions table; `Suspension` is one row
 - `includes/class-suspension-page.php`: the operator's page, its shortcodes and the built-in message
 - `includes/class-settings.php`: validated settings, the settings page and the "off" notice
